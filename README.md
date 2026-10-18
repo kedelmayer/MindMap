@@ -1,2 +1,2 @@
 # SeniorProject2026
-# Featuring: Joshua Thomas, Avree Garcia
+# Featuring: Joshua Thomas, Avree Garcia, Satinder Dhaliwal
