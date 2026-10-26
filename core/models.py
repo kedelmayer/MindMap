@@ -27,8 +27,8 @@ class Patient(models.Model):
             provider=provider,
         )
 
-    def get_tests(self):
-        return self.tests.order_by("-date_created")
+    #def get_tests(self):
+    #    return self.tests.order_by("-date_created")
 
     def get_average_accuracy(self):
         responses = PatientResponse.objects.filter(
@@ -58,13 +58,23 @@ class Patient(models.Model):
             "number_of_tests": self.tests.count(),
         }
 
-
 class Route(models.Model):
     """One map and its ordered sequence of turns."""
 
     route_id = models.CharField(max_length=10, unique=True)
     name = models.CharField(max_length=100, blank=True)
-    map_data = models.JSONField(default=dict, blank=True)
+
+    map_image = models.ImageField(
+        upload_to="maps/"
+    )
+
+    path_image = models.ImageField(
+        upload_to="routes/"
+    )
+
+    start_x = models.PositiveIntegerField(default=0)
+    start_y = models.PositiveIntegerField(default=0)
+
     number_of_turns = models.PositiveIntegerField(default=0)
 
     def __str__(self):
@@ -73,46 +83,9 @@ class Route(models.Model):
     def get_turns(self):
         return self.turns.order_by("sequence_number")
 
-    def get_turn(self, sequence_number):
-        return self.turns.filter(sequence_number=sequence_number).first()
-
-    def get_start_coordinates(self):
-        start = self.map_data.get("start", [90, 410])
-
-        if not isinstance(start, list) or len(start) != 2:
-            return 90, 410
-
-        return int(start[0]), int(start[1])
-
     def sync_turn_count(self):
         self.number_of_turns = self.turns.count()
         self.save(update_fields=["number_of_turns"])
-
-    def validate_route(self):
-        turns = list(self.get_turns())
-
-        if not turns:
-            return False
-
-        expected_numbers = list(range(1, len(turns) + 1))
-        actual_numbers = [turn.sequence_number for turn in turns]
-
-        if expected_numbers != actual_numbers:
-            return False
-
-        return all(
-            turn.correct_direction in {Turn.LEFT, Turn.RIGHT}
-            and turn.car_orientation in {
-                Turn.NORTH,
-                Turn.SOUTH,
-                Turn.EAST,
-                Turn.WEST,
-            }
-            and 0 <= turn.x_coordinate <= 800
-            and 0 <= turn.y_coordinate <= 500
-            for turn in turns
-        )
-
 
 class Test(models.Model):
     """One patient's attempt at one route."""
@@ -235,6 +208,8 @@ class Turn(models.Model):
     RIGHT_SHIFT = "RIGHT_SHIFT"
     INVERTED = "INVERTED"
 
+
+
     TURN_TYPES = [
         (FORWARD, "Forward"),
         (LEFT_SHIFT, "Left shift"),
@@ -261,8 +236,9 @@ class Turn(models.Model):
         max_length=5,
         choices=ORIENTATIONS,
     )
-    x_coordinate = models.PositiveIntegerField()
-    y_coordinate = models.PositiveIntegerField()
+
+    turn_x = models.PositiveIntegerField(default=0)
+    turn_y = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["sequence_number"]
@@ -276,10 +252,10 @@ class Turn(models.Model):
     def __str__(self):
         return f"{self.route.route_id}, turn {self.sequence_number}"
 
-    def get_next_turn(self):
-        return self.route.turns.filter(
-            sequence_number__gt=self.sequence_number
-        ).first()
+    #def get_next_turn(self):
+    #    return self.route.turns.filter(
+    #        sequence_number__gt=self.sequence_number
+    #    ).first()
 
 
 class PatientResponse(models.Model):
@@ -388,8 +364,8 @@ class PatientResponse(models.Model):
             response.save()
             return response
 
-    def calculate_accuracy(self):
-        return 100 if self.is_correct else 0
+    #def calculate_accuracy(self):
+    #    return 100 if self.is_correct else 0
 
-    def get_latency(self):
-        return self.response_time_ms
+    #def get_latency(self):
+    #    return self.response_time_ms
