@@ -68,9 +68,6 @@ class Route(models.Model):
         upload_to="maps/"
     )
 
-    path_image = models.ImageField(
-        upload_to="routes/"
-    )
 
     start_x = models.PositiveIntegerField(default=0)
     start_y = models.PositiveIntegerField(default=0)
