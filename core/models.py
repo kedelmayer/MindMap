@@ -192,12 +192,20 @@ class Turn(models.Model):
     SOUTH = "SOUTH"
     EAST = "EAST"
     WEST = "WEST"
+    NORTHEAST = "NORTHEAST"
+    NORTHWEST = "NORTHWEST"
+    SOUTHEAST = "SOUTHEAST"
+    SOUTHWEST = "SOUTHWEST"
 
     ORIENTATIONS = [
         (NORTH, "North"),
         (SOUTH, "South"),
         (EAST, "East"),
         (WEST, "West"),
+        (NORTHEAST, "Northeast"),
+        (NORTHWEST, "Northwest"),
+        (SOUTHEAST, "Southeast"),
+        (SOUTHWEST, "Southwest"),
     ]
 
     FORWARD = "FORWARD"
@@ -230,7 +238,7 @@ class Turn(models.Model):
         choices=DIRECTIONS,
     )
     car_orientation = models.CharField(
-        max_length=5,
+        max_length=9,
         choices=ORIENTATIONS,
     )
 
@@ -281,7 +289,7 @@ class PatientResponse(models.Model):
     is_correct = models.BooleanField()
     response_time_ms = models.PositiveIntegerField()
     car_orientation = models.CharField(
-        max_length=5,
+        max_length=9,
         choices=Turn.ORIENTATIONS,
     )
     timestamp = models.DateTimeField(auto_now_add=True)
