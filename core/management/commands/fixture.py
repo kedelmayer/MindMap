@@ -20,6 +20,79 @@ class Command(BaseCommand):
             },
         )
 
+        # =================================================
+        # Practice Test Route
+        # =================================================
+
+        route_pr, _ = Route.objects.update_or_create(
+            route_id="R-pr",
+            defaults={
+                "name": "Route pr",
+                "map_image": "maps/practice_test_map.png",
+                "start_x": 504,
+                "start_y": 1070,
+                "number_of_turns": 10,
+            },
+        )
+
+        turns_pr = [
+            (1, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 504, 930),
+            (2, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 685, 930),
+            (3, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 685, 750),
+            (4, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTHWEST, 1130, 750),
+            (5, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 530, 388),
+            (6, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1595, 388),
+            (7, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1595, 568),
+            (8, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1414, 568),
+            (9, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1414, 750),
+            (10, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1890, 750),
+        ]
+
+        for number, turn_type, answer, orientation, x, y in turns_pr:
+            Turn.objects.update_or_create(
+                route=route_pr,
+                sequence_number=number,
+                defaults={
+                    "turn_type": turn_type,
+                    "correct_direction": answer,
+                    "car_orientation": orientation,
+                    "turn_x": x,
+                    "turn_y": y,
+                },
+            )
+
+        route_pr.sync_turn_count()
+
+        # -------------------------------------------------
+        # Patient-3
+        # -------------------------------------------------
+
+        patient_pr, _ = Patient.objects.update_or_create(
+            patient_id="P-pr",
+            defaults={
+                "provider": provider_1,
+            },
+        )
+
+        # -------------------------------------------------
+        # Test-3
+        # -------------------------------------------------
+
+        Test.objects.filter(test_id="T-pr").delete()
+
+        Test.objects.create(
+            test_id="T-pr",
+            patient=patient_pr,
+            route=route_pr,
+        )
+
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Routes ready."
+                "Open /test/<test_id>/ to start your test."
+            )
+        )
 
         # -------------------------------------------------
         # Route-1
@@ -204,23 +277,200 @@ class Command(BaseCommand):
             )
         )
 
-        # ------------------------------------------------
+        # =================================================
         # Route-3
-        # ------------------------------------------------
+        # =================================================
 
         route_3, _ = Route.objects.update_or_create(
             route_id="R-3",
             defaults={
                 "name": "Route 3",
                 "map_image": "maps/map3.png",
+                "start_x": 262,
+                "start_y": 1033,
+                "number_of_turns": 24,
+            },
+        )
+
+        turns_3 = [
+            (1, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 262, 932),
+            (2, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 385, 932),
+            (3, Turn.FORWARD, Turn.LEFT, Turn.WEST, 385, 752),
+            (4, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 204, 752),
+            (5, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 204, 568),
+            (6, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 627, 568),
+            (7, Turn.FORWARD, Turn.LEFT, Turn.WEST, 627, 385),
+            (8, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 502, 385),
+            (9, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 502, 208),
+            (10, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1408, 208),
+            (11, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1408, 385),
+            (12, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1596, 385),
+            (13, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1596, 570),
+            (14, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1410, 570),
+            (15, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1410, 750),
+            (16, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 1110, 750),
+            (17, Turn.FORWARD, Turn.LEFT, Turn.WEST, 1110, 570),
+            (18, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 805, 570),
+            (19, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 805, 750),
+            (20, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 690, 750),
+            (21, Turn.INVERTED, Turn.LEFT, Turn.EAST, 690, 930),
+            (22, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTHEAST, 1590, 930),
+            (23, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1780, 750),
+            (24, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1780, 1050),
+        ]
+
+        for number, turn_type, answer, orientation, x, y in turns_3:
+            Turn.objects.update_or_create(
+                route=route_3,
+                sequence_number=number,
+                defaults={
+                    "turn_type": turn_type,
+                    "correct_direction": answer,
+                    "car_orientation": orientation,
+                    "turn_x": x,
+                    "turn_y": y,
+                },
+            )
+
+        route_3.sync_turn_count()
+
+        # -------------------------------------------------
+        # Patient-3
+        # -------------------------------------------------
+
+        patient_3, _ = Patient.objects.update_or_create(
+            patient_id="P-3",
+            defaults={
+                "provider": provider_1,
+            },
+        )
+
+        # -------------------------------------------------
+        # Test-3
+        # -------------------------------------------------
+
+        Test.objects.filter(test_id="T-3").delete()
+
+        Test.objects.create(
+            test_id="T-3",
+            patient=patient_3,
+            route=route_3,
+        )
+
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Routes ready."
+                "Open /test/<test_id>/ to start your test."
+            )
+        )
+
+
+        # =================================================
+        # Route-4
+        # =================================================
+
+        route_4, _ = Route.objects.update_or_create(
+            route_id="R-4",
+            defaults={
+                "name": "Route 4",
+                "map_image": "maps/map4.png",
+                "start_x": 1715,
+                "start_y": 1055,
+                "number_of_turns": 24,
+            },
+        )
+
+        turns_4 = [
+            (1, Turn.FORWARD, Turn.LEFT, Turn.WEST, 1715, 875),
+            (2, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1410, 875),
+            (3, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1410, 1050),
+            (4, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 1230, 1050),
+            (5, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 1230, 685),
+            (6, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 1655, 685),
+            (7, Turn.FORWARD, Turn.LEFT, Turn.WEST, 1655, 505),
+            (8, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1050, 505),
+            (9, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1050, 685),
+            (10, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 505, 685),
+            (11, Turn.INVERTED, Turn.LEFT, Turn.EAST, 505, 872),
+            (12, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 750, 872),
+            (13, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 750, 1050),
+            (14, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 380, 1050),
+            (15, Turn.FORWARD, Turn.LEFT, Turn.WEST, 380, 875),
+            (16, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTHEAST, 55, 875),
+            (17, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 660, 150),
+            (18, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1050, 150),
+            (19, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1050, 325),
+            (20, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 1412, 325),
+            (21, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 1412, 150),
+            (22, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTHEAST, 1512, 150),
+            (23, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1680, 325),
+            (24, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 1893, 325),
+        ]
+
+        for number, turn_type, answer, orientation, x, y in turns_4:
+            Turn.objects.update_or_create(
+                route=route_4,
+                sequence_number=number,
+                defaults={
+                    "turn_type": turn_type,
+                    "correct_direction": answer,
+                    "car_orientation": orientation,
+                    "turn_x": x,
+                    "turn_y": y,
+                },
+            )
+
+        route_4.sync_turn_count()
+
+        # -------------------------------------------------
+        # Patient-4
+        # -------------------------------------------------
+
+        patient_4, _ = Patient.objects.update_or_create(
+            patient_id="P-4",
+            defaults={
+                "provider": provider_1,
+            },
+        )
+
+        # -------------------------------------------------
+        # Test-4
+        # -------------------------------------------------
+
+        Test.objects.filter(test_id="T-4").delete()
+
+        Test.objects.create(
+            test_id="T-4",
+            patient=patient_4,
+            route=route_4,
+        )
+
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Routes ready."
+                "Open /test/<test_id>/ to start your test."
+            )
+        )
+
+        # ------------------------------------------------
+        # Route-5
+        # ------------------------------------------------
+
+        route_5, _ = Route.objects.update_or_create(
+            route_id="R-5",
+            defaults={
+                "name": "Route 5",
+                "map_image": "maps/map5.png",
                 "start_x": 1836,
                 "start_y": 523,
                 "number_of_turns": 24,
             },
         )
 
-        
-        turns_3 = [
+
+        turns_5 = [
             (1, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 1510, 523),
             (2, Turn.FORWARD, Turn.LEFT, Turn.NORTHWEST, 1511, 351),
             (3, Turn.FORWARD, Turn.LEFT, Turn.SOUTHWEST, 1318, 180),
@@ -247,9 +497,9 @@ class Command(BaseCommand):
             (24, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1496, 535),
         ]
 
-        for number, turn_type, answer, orientation, x, y in turns_3:
+        for number, turn_type, answer, orientation, x, y in turns_5:
             Turn.objects.update_or_create(
-                route=route_3,
+                route=route_5,
                 sequence_number=number,
                 defaults={
                     "turn_type": turn_type,
@@ -260,45 +510,45 @@ class Command(BaseCommand):
                 },
             )
 
-        route_3.sync_turn_count()
+        route_5.sync_turn_count()
 
         # ------------------------------------------------
-        # Patient-3
+        # Patient-5
         # ------------------------------------------------
-        
-        patient_3, _ = Patient.objects.update_or_create(
-            patient_id="P-3",
+
+        patient_5, _ = Patient.objects.update_or_create(
+            patient_id="P-5",
             defaults={"provider": provider_1},
         )
 
         # ------------------------------------------------
-        # Test-3
+        # Test-5
         # ------------------------------------------------
-        
-        Test.objects.filter(test_id="T-3").delete()
+
+        Test.objects.filter(test_id="T-5").delete()
 
         Test.objects.create(
-            test_id="T-3",
-            patient=patient_3,
-            route=route_3,
+            test_id="T-5",
+            patient=patient_5,
+            route=route_5,
         )
 
         # ------------------------------------------------
-        # Route-4
+        # Route-6
         # ------------------------------------------------
 
-        route_4, _ = Route.objects.update_or_create(
-            route_id="R-4",
+        route_6, _ = Route.objects.update_or_create(
+            route_id="R-6",
             defaults={
-                "name": "Route 4",
-                "map_image": "maps/map4.png",
+                "name": "Route 6",
+                "map_image": "maps/map6.png",
                 "start_x": 49,
                 "start_y": 49,
                 "number_of_turns": 25,
             },
         )
 
-        turns_4 = [
+        turns_6 = [
             (1, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 334, 49),
             (2, Turn.INVERTED, Turn.LEFT, Turn.EAST, 334, 612),
             (3, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 505, 613),
@@ -326,9 +576,9 @@ class Command(BaseCommand):
             (25, Turn.FORWARD, Turn.LEFT, Turn.WEST, 332, 634),
         ]
 
-        for number, turn_type, answer, orientation, x, y in turns_4:
+        for number, turn_type, answer, orientation, x, y in turns_6:
             Turn.objects.update_or_create(
-                route=route_4,
+                route=route_6,
                 sequence_number=number,
                 defaults={
                     "turn_type": turn_type,
@@ -339,25 +589,25 @@ class Command(BaseCommand):
                 },
             )
 
-        route_4.sync_turn_count()
+        route_6.sync_turn_count()
 
         # ------------------------------------------------
-        # Patient-4
+        # Patient-6
         # ------------------------------------------------
-        
-        patient_4, _ = Patient.objects.update_or_create(
-            patient_id="P-4",
+
+        patient_6, _ = Patient.objects.update_or_create(
+            patient_id="P-6",
             defaults={"provider": provider_1},
         )
 
         # ------------------------------------------------
-        # Test-4
+        # Test-6
         # ------------------------------------------------
-        
-        Test.objects.filter(test_id="T-4").delete()
+
+        Test.objects.filter(test_id="T-6").delete()
 
         Test.objects.create(
-            test_id="T-4",
-            patient=patient_4,
-            route=route_4,
+            test_id="T-6",
+            patient=patient_6,
+            route=route_6,
         )
