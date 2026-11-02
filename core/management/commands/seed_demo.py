@@ -32,7 +32,6 @@ class Command(BaseCommand):
 
                 # These files live under MEDIA_ROOT.
                 "map_image": "maps/demo_map.png",
-                "path_image": "routes/demo_route.png",
                 "start_x": 49,
                 "start_y": 416,
 

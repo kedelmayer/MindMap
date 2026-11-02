@@ -67,7 +67,6 @@ def _map_context(test, current_turn, error_message=None):
         "total_turns": route.number_of_turns,
         "error_message": error_message,
         "map_image": route.map_image.url,
-        "path_image": route.path_image.url,
         "route_data": _get_route_data(route),
 
     }

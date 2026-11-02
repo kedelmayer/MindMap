@@ -42,6 +42,15 @@ document.addEventListener("DOMContentLoaded", function () {
         car.style.left = point.x + "%";
         car.style.top = point.y + "%";
     }
+    function faceCarToward(from, to) {
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+
+        const angle =
+            Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+
+        car.style.setProperty("--car-angle", angle + "deg");
+    }
 
     function disableButtons() {
         buttonsEnabled = false;
@@ -107,6 +116,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const currentTurn = turns[currentTurnIndex];
 
+        
+
         updateProgress();
         disableButtons();
 
@@ -116,6 +127,7 @@ document.addEventListener("DOMContentLoaded", function () {
             x: currentTurn.x,
             y: currentTurn.y
         };
+        faceCarToward(fromPoint, destination);
 
         moveCar(fromPoint, destination, 900, function () {
             enableButtons();
