@@ -6,3 +6,4 @@ staticfiles/
 venv/
 env/
 myenv/
+migrations/__pycache__
