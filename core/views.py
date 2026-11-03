@@ -9,6 +9,8 @@ from .models import PatientResponse, Test
 
 
 DEMO_TEST_ID = "T-DEMO001"
+PRACTICE_TEST_ID = "T-pr"
+REAL_TEST_SESSION_KEY = "pending_real_test_id"
 MAP_WIDTH = 1920
 MAP_HEIGHT = 1080
 
@@ -51,6 +53,7 @@ def _get_route_data(route):
                 "x": (turn.turn_x / MAP_WIDTH) * 100,
                 "y": (turn.turn_y / MAP_HEIGHT) * 100,
                 "orientation": turn.car_orientation,
+                "correct_answer": turn.correct_direction,
             }
             for turn in turns
         ],
@@ -68,6 +71,7 @@ def _map_context(test, current_turn, error_message=None):
         "error_message": error_message,
         "map_image": route.map_image.url,
         "route_data": _get_route_data(route),
+        "is_practice": test.test_id == PRACTICE_TEST_ID,
 
     }
 
@@ -207,4 +211,95 @@ def test_complete(request, test_id):
                 test.calculate_average_latency()
             ),
         },
+    )
+
+def start_test(request, test_id):
+    test = get_object_or_404(
+        Test,
+        test_id=test_id
+    )
+
+    if test.test_id == PRACTICE_TEST_ID:
+        return render(
+            request,
+            "core/invalid_key.html",
+            status=400,
+        )
+
+    request.session[REAL_TEST_SESSION_KEY] = test.test_id
+
+    return redirect("core:practice_home")
+
+def practice_home(request):
+    real_test_id = request.session.get(REAL_TEST_SESSION_KEY)
+
+    if not real_test_id:
+        return render(
+            request,
+            "core/invalid_key.html",
+            status=400
+        )
+
+    return render(
+        request,
+        "core/practice_home.html"
+    )
+
+def start_practice(request):
+    if not request.session.get(REAL_TEST_SESSION_KEY):
+        return render(
+            request,
+            "core/invalid_key.html",
+            status=400
+        )
+
+    return redirect(
+        "core:assessment",
+        test_id=PRACTICE_TEST_ID
+    )
+
+def practice_complete(request):
+    if not request.session.get(REAL_TEST_SESSION_KEY):
+        return render(
+            request,
+            "core/invalid_key.html",
+            status=400
+        )
+
+    return redirect("core:real_test_home")
+
+def real_test_home(request):
+    real_test_id = request.session.get(REAL_TEST_SESSION_KEY)
+
+    if not real_test_id:
+        return render(
+            request,
+            "core/invalid_key.html",
+            status=400
+        )
+
+    test = get_object_or_404(
+        Test,
+        test_id=real_test_id
+    )
+
+    return render(
+        request,
+        "core/real_test_home.html",
+        {"test": test}
+    )
+
+def start_real_test(request):
+    real_test_id = request.session.get(REAL_TEST_SESSION_KEY)
+
+    if not real_test_id:
+        return render(
+            request,
+            "core/invalid_key.html",
+            status=400
+        )
+
+    return redirect(
+        "core:assessment",
+        test_id=real_test_id
     )

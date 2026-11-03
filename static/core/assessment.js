@@ -9,12 +9,18 @@ document.addEventListener("DOMContentLoaded", function () {
     //const question = document.getElementById("question");
     const buttons = document.querySelectorAll(".answer-button");
     const progress = document.querySelector(".progress");
+    const feedback = document.getElementById("feedback");
+    if (!feedback) {
+    console.error("Feedback element is missing.");
+    return;
+    }
 
     if (!map || !car || !form) {
         console.error("Required assessment elements are missing.");
         return;
     }
 
+    const isPractice = map.getAttribute("data-is-practice") === "true";
     const routeDataElement = document.getElementById("route-data");
 
     if (!routeDataElement) {
@@ -203,9 +209,46 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    async function submitPracticeAnswer(selectedAnswer) {
+    if (!buttonsEnabled) {
+        return;
+    }
+
+    
+
+    const currentTurn = turns[currentTurnIndex];
+
+    if (selectedAnswer === currentTurn.correct_answer) {
+
+        feedback.textContent = "Correct! Next turn.";
+        feedback.style.color = "green";
+
+        disableButtons();
+
+        const previousPoint = {
+            x: currentTurn.x,
+            y: currentTurn.y
+        };
+
+        currentTurnIndex++;
+        moveToCurrentTurn(previousPoint);
+        
+    } else {
+        feedback.textContent = "Incorrect! Try again.";
+        feedback.style.color = "red";
+    }
+}
+
+
     buttons.forEach(function (button) {
         button.addEventListener("click", function () {
-            submitAnswer(button.dataset.answer);
+            if(isPractice){
+                console.log("Practice: submitting practice answer");
+                submitPracticeAnswer(button.dataset.answer)
+            }else{
+                console.log("Test: submitting test answer");
+                submitAnswer(button.dataset.answer);
+            }
         });
     });
 

@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}Money Road Map Test{% endblock %}
+{% block content %}
+<section class="card landing">
+    <div class="eyebrow">REAL TEST</div>
+    <h1>Money Road Map Test</h1>
+    <p class="lead">
+        Follow the car and choose LEFT or RIGHT at each intersection.
+        The car will move regardless of whether your choice is correct or incorrect.
+        <span style="font-weight: bold;">Your responses will be recorded.</span>
+        The test records your answers and response times.
+    </p>
+    <a class="button" href="{% url 'core:start_real_test' %}">Start Assessment</a>
+    <p class="note">No patient personal information is collected.</p>
+
+
+
+</section>
+{% endblock %}
