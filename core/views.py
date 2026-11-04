@@ -5,7 +5,7 @@ from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .models import PatientResponse, Test
+from .models import PatientResponse, Test, Patient, Route
 
 
 DEMO_TEST_ID = "T-DEMO001"
@@ -18,19 +18,32 @@ def home(request):
 
 
 def start_demo(request):
-    test = Test.objects.filter(test_id=DEMO_TEST_ID).first()
+    patient = Patient.objects.filter(patient_id="P-DEMO001").first()
 
-    if test is None:
+    routes = Route.objects.filter(number_of_turns__gt=0)
+
+    last_route_id = request.session.get("last_route_id")
+    if last_route_id and routes.count() > 1:
+        routes = routes.exclude(id=last_route_id)
+
+    route = routes.order_by("?").first()
+
+    if patient is None or route is None:
         return render(
             request,
             "core/setup_required.html",
             status=503,
         )
 
+    request.session["last_route_id"] = route.id
+
+    test = Test.create_test(patient, route)
+
     return redirect(
         "core:assessment",
         test_id=test.test_id,
     )
+
 
 
 #def _timer_key(test, turn):
