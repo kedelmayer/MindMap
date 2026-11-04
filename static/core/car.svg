@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 100">
+  <!-- Wheels -->
+  <rect x="4" y="18" width="7" height="24" rx="3" fill="#111827"/>
+  <rect x="49" y="18" width="7" height="24" rx="3" fill="#111827"/>
+  <rect x="4" y="60" width="7" height="24" rx="3" fill="#111827"/>
+  <rect x="49" y="60" width="7" height="24" rx="3" fill="#111827"/>
+
+  <!-- Car body -->
+  <rect x="10" y="3" width="40" height="94" rx="14"
+        fill="#2563eb" stroke="#0f172a" stroke-width="3"/>
+
+  <!-- Front windshield -->
+  <path d="M16 28 Q30 17 44 28 L42 43 H18 Z"
+        fill="#dbeafe" stroke="#0f172a" stroke-width="2"/>
+
+  <!-- Roof -->
+  <rect x="17" y="47" width="26" height="25" rx="5"
+        fill="#1e40af"/>
+
+  <!-- Rear windshield -->
+  <path d="M18 76 H42 L44 88 H16 Z"
+        fill="#bfdbfe" stroke="#0f172a" stroke-width="2"/>
+
+  <!-- Headlights -->
+  <rect x="14" y="7" width="8" height="5" rx="2" fill="#fef3c7"/>
+  <rect x="38" y="7" width="8" height="5" rx="2" fill="#fef3c7"/>
+
+  <!-- Rear lights -->
+  <rect x="14" y="89" width="8" height="5" rx="2" fill="#ef4444"/>
+  <rect x="38" y="89" width="8" height="5" rx="2" fill="#ef4444"/>
+</svg>

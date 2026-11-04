@@ -45,22 +45,16 @@
                 id="map"
                 data-route-id="{{ route.route_id }}"
                 data-turn-number="{{ turn_number }}"
+                data-is-practice="{{ is_practice|yesno:'true,false' }}"
             >
                 <img
                     src="{{ map_image }}"
                     class="map-image"
                     alt="Road map"
                 >
-
+                
                 <img
-                    src="{{ path_image }}"
-                    class="path-image"
-                    alt=""
-                    aria-hidden="true"
-                >
-
-                <img
-                    src="{% static 'core/car.png' %}"
+                    src="{% static 'core/car.svg' %}"
                     id="car"
                     class="car"
                     alt="Car"
@@ -72,7 +66,7 @@
                     method="post"
                     id="answer-form"
                     data-answer-url="{% url 'core:submit_answer' test.test_id %}"
-                    data-complete-url="{% url 'core:test_complete' test.test_id %}"
+                    data-complete-url="{% if is_practice %}{% url 'core:practice_complete' %}{% else %}{% url 'core:test_complete' test.test_id %}{% endif %}"
                 >
                     {% csrf_token %}
 
@@ -83,19 +77,7 @@
                         value="{{ current_turn.pk }}"
                     >
 
-                    <!--<input
-                        type="hidden"
-                        name="answer"
-                        id="answer"
-                        value=""
-                    >-->
-
-                    <!--<input
-                        type="hidden"
-                        name="latency_ms"
-                        id="latency_ms"
-                        value=""
-                    >-->
+                    
 
                     <div class="answer-buttons">
                         <button
@@ -116,6 +98,7 @@
                             Right &rarr;
                         </button>
                     </div>
+                    <div id="feedback" class="feedback" role="status"></div>
                 </form>
             </section>
         </main>

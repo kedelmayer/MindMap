@@ -1,9 +1,13 @@
 import uuid
+import random
 
 from django.contrib.auth.models import User
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
+from django.urls import reverse
 
 
 class Patient(models.Model):
@@ -68,9 +72,6 @@ class Route(models.Model):
         upload_to="maps/"
     )
 
-    path_image = models.ImageField(
-        upload_to="routes/"
-    )
 
     start_x = models.PositiveIntegerField(default=0)
     start_y = models.PositiveIntegerField(default=0)
@@ -87,8 +88,31 @@ class Route(models.Model):
         self.number_of_turns = self.turns.count()
         self.save(update_fields=["number_of_turns"])
 
+    @classmethod
+    def pick_for_patient(cls, patient):
+        """Automatically chooses a route. Prioritizes routes that the patient has not yet taken."""
+        routes = cls.objects.filter(number_of_turns__gt=0)
+        pool = list(routes.exclude(tests__patient=patient)) or list(routes)
+        return random.choice(pool) if pool else None
+
 class Test(models.Model):
     """One patient's attempt at one route."""
+
+    EXPORT_HEADERS = [
+        "test_id",
+        "patient_id",
+        "route_id",
+        "date_taken",
+        "date_completed",
+        "turn_number",
+        "turn_type",
+        "car_orientation",
+        "correct_answer",
+        "selected_answer",
+        "is_correct",
+        "response_time_ms",
+        "answered_at",
+    ]
 
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
@@ -179,6 +203,20 @@ class Test(models.Model):
         )
         return round(result["average"] or 0, 2)
 
+    def get_export_rows(self):
+        """Preparing the test's data for export ."""
+        def iso(value):
+            return value.isoformat() if value else ""
+ 
+        for r in self.get_results():
+            yield [
+                self.test_id, self.patient.patient_id, self.route.route_id,
+                iso(self.date_taken), iso(self.date_completed),
+                r.turn.sequence_number, r.turn.turn_type, r.car_orientation,
+                r.correct_answer, r.selected_answer, r.is_correct,
+                r.response_time_ms, iso(r.timestamp),
+            ]
+
 
 class Turn(models.Model):
     """One decision point on a route."""
@@ -195,12 +233,20 @@ class Turn(models.Model):
     SOUTH = "SOUTH"
     EAST = "EAST"
     WEST = "WEST"
+    NORTHEAST = "NORTHEAST"
+    NORTHWEST = "NORTHWEST"
+    SOUTHEAST = "SOUTHEAST"
+    SOUTHWEST = "SOUTHWEST"
 
     ORIENTATIONS = [
         (NORTH, "North"),
         (SOUTH, "South"),
         (EAST, "East"),
         (WEST, "West"),
+        (NORTHEAST, "Northeast"),
+        (NORTHWEST, "Northwest"),
+        (SOUTHEAST, "Southeast"),
+        (SOUTHWEST, "Southwest"),
     ]
 
     FORWARD = "FORWARD"
@@ -233,7 +279,7 @@ class Turn(models.Model):
         choices=DIRECTIONS,
     )
     car_orientation = models.CharField(
-        max_length=5,
+        max_length=9,
         choices=ORIENTATIONS,
     )
 
@@ -284,7 +330,7 @@ class PatientResponse(models.Model):
     is_correct = models.BooleanField()
     response_time_ms = models.PositiveIntegerField()
     car_orientation = models.CharField(
-        max_length=5,
+        max_length=9,
         choices=Turn.ORIENTATIONS,
     )
     timestamp = models.DateTimeField(auto_now_add=True)
@@ -369,3 +415,128 @@ class PatientResponse(models.Model):
 
     #def get_latency(self):
     #    return self.response_time_ms
+
+class Provider(models.Model):
+    """A user who can create patients, administer tests, and view their test results."""
+
+    provider_id = models.CharField(max_length=10, unique=True)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="provider_profile",
+    )
+
+    display_name = models.CharField(max_length=50, blank=True)
+    date_created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.display_name or self.provider_id
+
+    @staticmethod
+    def normalize_email(email):
+        return (email or "").strip().lower()
+
+    @classmethod
+    def create_provider(cls, email, password, display_name=""):
+        email = cls.normalize_email(email)
+
+        if not email:
+            raise ValidationError("An email address is required.")
+        
+        if User.objects.filter(username__iexact=email).exists():
+            raise ValidationError("A user with this email already exists.")
+
+        if not password:
+            raise ValidationError("A password is required.")
+
+        validate_password(password)
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=email,
+                email=email,
+                password=password,
+            )
+            provider_id=f"D-{uuid.uuid4().hex[:8].upper()}"
+            return cls.objects.create(
+                user=user,
+                provider_id=provider_id,
+                display_name=(display_name or "").strip() or provider_id,
+            )
+
+    @classmethod
+    def authenticate(cls, request, email, password):
+        """
+        Validates the email and password through Django's auth backends.
+        Returns the Provider instance if successful, or None if not.
+        Logs the user in with django.contrib.auth.login(request, provider.user)
+        """
+        user = authenticate(
+            request,
+            username=cls.normalize_email(email),
+            password=password
+        )
+        if user is None:
+            return None
+        return getattr(user, "provider_profile", None)
+
+    def set_display_name(self, name):
+        name = (name or "").strip()
+        if not name:
+            raise ValidationError("Display name cannot be empty.")
+        self.display_name = name
+        self.save(update_fields=["display_name"])
+
+    def create_patient(self):
+        return Patient.create_patient(provider=self.user)
+
+    def get_patients(self):
+        return self.user.patients.order_by("-date_created")
+
+    def get_patient(self, patient_id):
+        return self.user.patients.filter(patient_id=patient_id).first()
+
+    def get_dashboard_patients(self):
+        return self.get_patients().annotate(
+            test_count=models.Count("tests", distinct=True),
+            unread_count=models.Count(
+                "tests", filter=models.Q(
+                    tests__status=Test.COMPLETED,
+                    tests__is_read=False
+                    ),
+                distinct=True
+            ),
+        )
+
+    def send_test(self, patient,route=None):
+        if patient.provider_id != self.user.id:
+            raise ValidationError("This is not your patient.")
+        
+        route = route or Route.pick_for_patient(patient)
+        if route is None:
+            raise ValidationError("No available routes for this patient.")
+
+        return Test.create_test(patient=patient, route=route)
+
+    @staticmethod
+    def get_test_link(request, test):
+        """Generates a test URL to send to the patient."""
+        return request.build_absolute_uri(
+            reverse("core:start_test", args=[test.test_id])
+        )
+
+    def get_tests(self):
+        return (
+            Test.objects.filter(patient__provider=self.user)
+            .select_related("patient", "route")
+            .order_by("-date_created")
+        )
+
+    def get_test(self, test_id):
+        return self.get_tests().filter(test_id=test_id).first()
+
+    def get_unread_tests(self):
+        return self.get_tests().filter(
+            status=Test.COMPLETED,
+            is_read=False
+        )

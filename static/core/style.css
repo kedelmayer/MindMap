@@ -22,8 +22,12 @@ body {
 
 .car {
     position: absolute;
-    width: 4%;
+    width: clamp(22px, 2.5%, 36px);
     height: auto;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%)
+               rotate(var(--car-angle, 0deg));
+    transform-origin: center;
+    transition: transform 0.25s ease;
+    pointer-events: none;
     z-index: 10;
 }
