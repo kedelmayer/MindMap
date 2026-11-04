@@ -54,8 +54,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const angle =
             Math.atan2(dy, dx) * (180 / Math.PI) + 90;
+        if (carAngle === null) { carAngle  = angle; }
+        else{
+            
+            let delta = (((angle - carAngle) % 360) + 360) % 360;
+            if (delta > 180) delta -= 360;
+            carAngle += delta;
+        }
 
-        car.style.setProperty("--car-angle", angle + "deg");
+        car.style.setProperty("--car-angle", carAngle + "deg");
     }
 
     function disableButtons() {

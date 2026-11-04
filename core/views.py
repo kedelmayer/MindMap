@@ -5,7 +5,7 @@ from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .models import PatientResponse, Test
+from .models import PatientResponse, Test, Patient, Route
 
 
 DEMO_TEST_ID = "T-DEMO001"
