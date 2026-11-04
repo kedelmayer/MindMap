@@ -88,10 +88,11 @@ class Route(models.Model):
         self.number_of_turns = self.turns.count()
         self.save(update_fields=["number_of_turns"])
 
+    PRACTICE_ROUTE_ID = "R-pr"
     @classmethod
     def pick_for_patient(cls, patient):
         """Automatically chooses a route. Prioritizes routes that the patient has not yet taken."""
-        routes = cls.objects.filter(number_of_turns__gt=0)
+        routes = cls.objects.filter(number_of_turns__gt=0).exclude(route_id=cls.PRACTICE_ROUTE_ID)
         pool = list(routes.exclude(tests__patient=patient)) or list(routes)
         return random.choice(pool) if pool else None
 

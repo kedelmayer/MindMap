@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure-l*%k#2fvwqxg%dj@+&$1_%0@x4fh9p1jx&woh(!lp%wx(rtg-=
 DEBUG = True
 
 ALLOWED_HOSTS = []
-
+LOGIN_URL = "core:provider_login"
 
 # Application definition
 
