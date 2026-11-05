@@ -38,6 +38,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let buttonsEnabled = false;
     let carAngle = null;
 
+
     const csrfToken = form.querySelector(
         "[name=csrfmiddlewaretoken]"
     ).value;
