@@ -36,6 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentTurnIndex = parseInt(map.dataset.turnNumber, 10) - 1;
     let answerStartTime = null;
     let buttonsEnabled = false;
+    let carAngle = null;
 
     const csrfToken = form.querySelector(
         "[name=csrfmiddlewaretoken]"
