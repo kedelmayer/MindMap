@@ -1,11 +1,15 @@
 import uuid
+import random
 
 from django.db import IntegrityError, models, transaction
 from django.db.models import Avg
 from django.contrib.auth.models import User
+from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
+from django.urls import reverse
 
 
 class Patient(models.Model):
@@ -29,8 +33,8 @@ class Patient(models.Model):
             provider=provider,
         )
 
-    def get_tests(self):
-        return self.tests.order_by("-date_created")
+    #def get_tests(self):
+    #    return self.tests.order_by("-date_created")
 
     def get_average_accuracy(self):
         responses = PatientResponse.objects.filter(
@@ -69,13 +73,20 @@ class Patient(models.Model):
             "number_of_tests": tests.count()
         }
 
-
 class Route(models.Model):
     """One map and its ordered sequence of turns."""
 
     route_id = models.CharField(max_length=10, unique=True)
     name = models.CharField(max_length=100, blank=True)
-    map_data = models.JSONField(default=dict, blank=True)
+
+    map_image = models.ImageField(
+        upload_to="maps/"
+    )
+
+
+    start_x = models.PositiveIntegerField(default=0)
+    start_y = models.PositiveIntegerField(default=0)
+
     number_of_turns = models.PositiveIntegerField(default=0)
 
     def __str__(self):
@@ -84,49 +95,36 @@ class Route(models.Model):
     def get_turns(self):
         return self.turns.order_by("sequence_number")
 
-    def get_turn(self, sequence_number):
-        return self.turns.filter(sequence_number=sequence_number).first()
-
-    def get_start_coordinates(self):
-        start = self.map_data.get("start", [90, 410])
-
-        if not isinstance(start, list) or len(start) != 2:
-            return 90, 410
-
-        return int(start[0]), int(start[1])
-
     def sync_turn_count(self):
         self.number_of_turns = self.turns.count()
         self.save(update_fields=["number_of_turns"])
 
-    def validate_route(self):
-        turns = list(self.get_turns())
-
-        if not turns:
-            return False
-
-        expected_numbers = list(range(1, len(turns) + 1))
-        actual_numbers = [turn.sequence_number for turn in turns]
-
-        if expected_numbers != actual_numbers:
-            return False
-
-        return all(
-            turn.correct_direction in {Turn.LEFT, Turn.RIGHT}
-            and turn.car_orientation in {
-                Turn.NORTH,
-                Turn.SOUTH,
-                Turn.EAST,
-                Turn.WEST,
-            }
-            and 0 <= turn.x_coordinate <= 800
-            and 0 <= turn.y_coordinate <= 500
-            for turn in turns
-        )
-
+    PRACTICE_ROUTE_ID = "R-pr"
+    @classmethod
+    def pick_for_patient(cls, patient):
+        """Automatically chooses a route. Prioritizes routes that the patient has not yet taken."""
+        routes = cls.objects.filter(number_of_turns__gt=0).exclude(route_id=cls.PRACTICE_ROUTE_ID)
+        pool = list(routes.exclude(tests__patient=patient)) or list(routes)
+        return random.choice(pool) if pool else None
 
 class Test(models.Model):
     """One patient's attempt at one route."""
+
+    EXPORT_HEADERS = [
+        "test_id",
+        "patient_id",
+        "route_id",
+        "date_taken",
+        "date_completed",
+        "turn_number",
+        "turn_type",
+        "car_orientation",
+        "correct_answer",
+        "selected_answer",
+        "is_correct",
+        "response_time_ms",
+        "answered_at",
+    ]
 
     NOT_STARTED = "NOT_STARTED"
     IN_PROGRESS = "IN_PROGRESS"
@@ -225,6 +223,20 @@ class Test(models.Model):
         )
         return round(result["average"] or 0, 2)
 
+    def get_export_rows(self):
+        """Preparing the test's data for export ."""
+        def iso(value):
+            return value.isoformat() if value else ""
+ 
+        for r in self.get_results():
+            yield [
+                self.test_id, self.patient.patient_id, self.route.route_id,
+                iso(self.date_taken), iso(self.date_completed),
+                r.turn.sequence_number, r.turn.turn_type, r.car_orientation,
+                r.correct_answer, r.selected_answer, r.is_correct,
+                r.response_time_ms, iso(r.timestamp),
+            ]
+
 
 class Turn(models.Model):
     """One decision point on a route."""
@@ -241,18 +253,28 @@ class Turn(models.Model):
     SOUTH = "SOUTH"
     EAST = "EAST"
     WEST = "WEST"
+    NORTHEAST = "NORTHEAST"
+    NORTHWEST = "NORTHWEST"
+    SOUTHEAST = "SOUTHEAST"
+    SOUTHWEST = "SOUTHWEST"
 
     ORIENTATIONS = [
         (NORTH, "North"),
         (SOUTH, "South"),
         (EAST, "East"),
         (WEST, "West"),
+        (NORTHEAST, "Northeast"),
+        (NORTHWEST, "Northwest"),
+        (SOUTHEAST, "Southeast"),
+        (SOUTHWEST, "Southwest"),
     ]
 
     FORWARD = "FORWARD"
     LEFT_SHIFT = "LEFT_SHIFT"
     RIGHT_SHIFT = "RIGHT_SHIFT"
     INVERTED = "INVERTED"
+
+
 
     TURN_TYPES = [
         (FORWARD, "Forward"),
@@ -277,11 +299,12 @@ class Turn(models.Model):
         choices=DIRECTIONS,
     )
     car_orientation = models.CharField(
-        max_length=5,
+        max_length=9,
         choices=ORIENTATIONS,
     )
-    x_coordinate = models.PositiveIntegerField()
-    y_coordinate = models.PositiveIntegerField()
+
+    turn_x = models.PositiveIntegerField(default=0)
+    turn_y = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ["sequence_number"]
@@ -295,10 +318,10 @@ class Turn(models.Model):
     def __str__(self):
         return f"{self.route.route_id}, turn {self.sequence_number}"
 
-    def get_next_turn(self):
-        return self.route.turns.filter(
-            sequence_number__gt=self.sequence_number
-        ).first()
+    #def get_next_turn(self):
+    #    return self.route.turns.filter(
+    #        sequence_number__gt=self.sequence_number
+    #    ).first()
 
 
 class PatientResponse(models.Model):
@@ -327,7 +350,7 @@ class PatientResponse(models.Model):
     is_correct = models.BooleanField()
     response_time_ms = models.PositiveIntegerField()
     car_orientation = models.CharField(
-        max_length=5,
+        max_length=9,
         choices=Turn.ORIENTATIONS,
     )
     timestamp = models.DateTimeField(auto_now_add=True)
@@ -378,26 +401,158 @@ class PatientResponse(models.Model):
             raise ValidationError("This turn was already answered.")
  
         try:
-            with transaction.atomic(): # Send it all or nuke it
-                correct = turn.get_correct_answer()
-                response = cls.objects.create(
-                    test=test,
-                    turn=turn,
-                    selected_answer=answer,
-                    correct_answer=correct,
-                    is_correct=(answer == correct),
-                    response_time=response_time,
-                    car_orientation=turn.get_orientation(),
-                )
-                if test.get_next_turn() is None:
-                    test.complete_test()
-        except IntegrityError:
-            # Double-submit slipped past the .exists() check; the DB constraint caught it.
-            raise ValidationError("This turn was already answered.")
-        return response
-    
-    def calculate_accuracy(self):
-        return 100 if self.is_correct else 0
+            response_time_ms = int(round(float(response_time_ms)))
+        except (TypeError, ValueError):
+            raise ValidationError(
+                "Response time must be a number."
+            )
 
-    def get_latency(self):
-        return self.response_time_ms
+        if response_time_ms < 0:
+            raise ValidationError(
+                "Response time cannot be negative."
+            )
+
+        with transaction.atomic():
+            response = cls(
+                test=test,
+                turn=turn,
+                selected_answer=answer,
+                correct_answer=turn.correct_direction,
+                is_correct=answer == turn.correct_direction,
+                response_time_ms=response_time_ms,
+                car_orientation=turn.car_orientation,
+            )
+            response.full_clean()
+            response.save()
+            return response
+
+    #def calculate_accuracy(self):
+    #    return 100 if self.is_correct else 0
+
+    #def get_latency(self):
+    #    return self.response_time_ms
+
+class Provider(models.Model):
+    """A user who can create patients, administer tests, and view their test results."""
+
+    provider_id = models.CharField(max_length=10, unique=True)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="provider_profile",
+    )
+
+    display_name = models.CharField(max_length=50, blank=True)
+    date_created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.display_name or self.provider_id
+
+    @staticmethod
+    def normalize_email(email):
+        return (email or "").strip().lower()
+
+    @classmethod
+    def create_provider(cls, email, password, display_name=""):
+        email = cls.normalize_email(email)
+
+        if not email:
+            raise ValidationError("An email address is required.")
+        
+        if User.objects.filter(username__iexact=email).exists():
+            raise ValidationError("A user with this email already exists.")
+
+        if not password:
+            raise ValidationError("A password is required.")
+
+        validate_password(password)
+
+        with transaction.atomic():
+            user = User.objects.create_user(
+                username=email,
+                email=email,
+                password=password,
+            )
+            provider_id=f"D-{uuid.uuid4().hex[:8].upper()}"
+            return cls.objects.create(
+                user=user,
+                provider_id=provider_id,
+                display_name=(display_name or "").strip() or provider_id,
+            )
+
+    @classmethod
+    def authenticate(cls, request, email, password):
+        """
+        Validates the email and password through Django's auth backends.
+        Returns the Provider instance if successful, or None if not.
+        Logs the user in with django.contrib.auth.login(request, provider.user)
+        """
+        user = authenticate(
+            request,
+            username=cls.normalize_email(email),
+            password=password
+        )
+        if user is None:
+            return None
+        return getattr(user, "provider_profile", None)
+
+    def set_display_name(self, name):
+        name = (name or "").strip()
+        if not name:
+            raise ValidationError("Display name cannot be empty.")
+        self.display_name = name
+        self.save(update_fields=["display_name"])
+
+    def create_patient(self):
+        return Patient.create_patient(provider=self.user)
+
+    def get_patients(self):
+        return self.user.patients.order_by("-date_created")
+
+    def get_patient(self, patient_id):
+        return self.user.patients.filter(patient_id=patient_id).first()
+
+    def get_dashboard_patients(self):
+        return self.get_patients().annotate(
+            test_count=models.Count("tests", distinct=True),
+            unread_count=models.Count(
+                "tests", filter=models.Q(
+                    tests__status=Test.COMPLETED,
+                    tests__is_read=False
+                    ),
+                distinct=True
+            ),
+        )
+
+    def send_test(self, patient,route=None):
+        if patient.provider_id != self.user.id:
+            raise ValidationError("This is not your patient.")
+        
+        route = route or Route.pick_for_patient(patient)
+        if route is None:
+            raise ValidationError("No available routes for this patient.")
+
+        return Test.create_test(patient=patient, route=route)
+
+    @staticmethod
+    def get_test_link(request, test):
+        """Generates a test URL to send to the patient."""
+        return request.build_absolute_uri(
+            reverse("core:start_test", args=[test.test_id])
+        )
+
+    def get_tests(self):
+        return (
+            Test.objects.filter(patient__provider=self.user)
+            .select_related("patient", "route")
+            .order_by("-date_created")
+        )
+
+    def get_test(self, test_id):
+        return self.get_tests().filter(test_id=test_id).first()
+
+    def get_unread_tests(self):
+        return self.get_tests().filter(
+            status=Test.COMPLETED,
+            is_read=False
+        )

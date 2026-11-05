@@ -26,7 +26,7 @@ SECRET_KEY = 'django-insecure-l*%k#2fvwqxg%dj@+&$1_%0@x4fh9p1jx&woh(!lp%wx(rtg-=
 DEBUG = True
 
 ALLOWED_HOSTS = []
-
+LOGIN_URL = "core:provider_login"
 
 # Application definition
 
@@ -117,6 +117,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+]
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / "media"
 
 
 # Email
