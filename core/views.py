@@ -20,32 +20,19 @@ def home(request):
 
 
 def start_demo(request):
-    patient = Patient.objects.filter(patient_id="P-DEMO001").first()
+    test = Test.objects.filter(test_id=DEMO_TEST_ID).first()
 
-    routes = Route.objects.filter(number_of_turns__gt=0)
-
-    last_route_id = request.session.get("last_route_id")
-    if last_route_id and routes.count() > 1:
-        routes = routes.exclude(id=last_route_id)
-
-    route = routes.order_by("?").first()
-
-    if patient is None or route is None:
+    if test is None:
         return render(
             request,
             "core/setup_required.html",
             status=503,
         )
 
-    request.session["last_route_id"] = route.id
-
-    test = Test.create_test(patient, route)
-
     return redirect(
         "core:assessment",
         test_id=test.test_id,
     )
-
 
 
 #def _timer_key(test, turn):
