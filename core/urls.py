@@ -17,4 +17,15 @@ urlpatterns = [
     path("practice/complete/",views.practice_complete,name="practice_complete"),
     path("real-test/",views.real_test_home,name="real_test_home"),
     path("real-test/start/",views.start_real_test,name="start_real_test"),
+
+    path("provider/signup/", views.provider_signup, name="provider_signup"),
+    path("provider/login/", views.provider_login, name="provider_login"),
+    path("provider/logout/", views.provider_logout, name="provider_logout"),
+    path("provider/", views.provider_dashboard, name="provider_dashboard"),
+    path("provider/settings/", views.provider_settings, name="provider_settings"),
+    path("provider/patients/new/", views.provider_create_patient, name="provider_create_patient"),
+    path("provider/patients/<str:patient_id>/", views.provider_patient, name="provider_patient"),
+    path("provider/patients/<str:patient_id>/send-test/", views.provider_send_test, name="provider_send_test"),
+    path("provider/tests/<str:test_id>/", views.provider_test_results, name="provider_test_results"),
+    path("provider/tests/<str:test_id>/csv/", views.provider_test_csv, name="provider_test_csv"),
 ]

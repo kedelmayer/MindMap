@@ -309,3 +309,172 @@ def start_real_test(request):
         "core:assessment",
         test_id=real_test_id
     )
+
+def provider_required(view):
+    """User must be logged in and have a Provider profile."""
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        provider = getattr(request.user, "provider_profile", None)
+        if provider is None:
+            logout(request)
+            return redirect("core:provider_login")
+        request.provider = provider
+        return view(request, *args, **kwargs)
+    return wrapper
+ 
+ 
+def provider_signup(request):
+    if request.user.is_authenticated:
+        return redirect("core:provider_dashboard")
+ 
+    form = ProviderSignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        provider = form.save()
+        login(
+            request,
+            provider.user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
+        messages.success(
+            request, f"Welcome! Your provider ID is {provider.provider_id}."
+        )
+        return redirect("core:provider_dashboard")
+ 
+    return render(request, "core/provider_signup.html", {"form": form})
+ 
+ 
+def provider_login(request):
+    form = ProviderLoginForm(request.POST or None)
+ 
+    if request.method == "POST" and form.is_valid():
+        provider = Provider.authenticate(
+            request,
+            email=form.cleaned_data["email"],
+            password=form.cleaned_data["password"],
+        )
+        if provider is not None:
+            login(request, provider.user)
+            return redirect(
+                request.GET.get("next") or "core:provider_dashboard"
+            )
+        form.add_error(None, "Invalid email or password.")
+ 
+    return render(request, "core/provider_login.html", {"form": form})
+ 
+ 
+@require_POST
+def provider_logout(request):
+    logout(request)
+    return redirect("core:provider_login")
+ 
+ 
+@provider_required
+def provider_dashboard(request):
+    provider = request.provider
+    return render(request, "core/provider_dashboard.html", {
+        "provider": provider,
+        "patients": provider.get_dashboard_patients(),
+        "unread_count": provider.get_unread_results().count(),
+    })
+ 
+ 
+@provider_required
+def provider_settings(request):
+    form = DisplayNameForm(
+        request.POST or None,
+        initial={"display_name": request.provider.display_name},
+    )
+    if request.method == "POST" and form.is_valid():
+        request.provider.set_display_name(form.cleaned_data["display_name"])
+        messages.success(request, "Display name updated.")
+        return redirect("core:provider_dashboard")
+ 
+    return render(request, "core/provider_settings.html", {"form": form})
+ 
+ 
+@provider_required
+@require_POST
+def provider_create_patient(request):
+    patient = request.provider.create_patient()
+    return redirect("core:provider_patient", patient_id=patient.patient_id)
+ 
+ 
+@provider_required
+def provider_patient(request, patient_id):
+    provider = request.provider
+    patient = provider.get_patient(patient_id)
+    if patient is None:
+        raise Http404
+ 
+    tests = patient.tests.select_related("route").order_by("-date_created")
+    return render(request, "core/provider_patient.html", {
+        "patient": patient,
+        "average_accuracy": patient.get_average_accuracy(),
+        "average_latency_ms": patient.get_average_latency(),
+        "test_rows": [
+            {
+                "test": t,
+                # only untaken tests need a link to send
+                "link": (
+                    provider.get_test_link(request, t)
+                    if t.status == Test.NOT_STARTED else None
+                ),
+            }
+            for t in tests
+        ],
+    })
+ 
+ 
+@provider_required
+@require_POST
+def provider_send_test(request, patient_id):
+    provider = request.provider
+    patient = provider.get_patient(patient_id)
+    if patient is None:
+        raise Http404
+ 
+    try:
+        test = provider.send_test(patient)  # route chosen automatically
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(
+            request,
+            f"Test {test.test_id} created. Link: "
+            f"{provider.get_test_link(request, test)}",
+        )
+    return redirect("core:provider_patient", patient_id=patient.patient_id)
+ 
+ 
+@provider_required
+def provider_test_results(request, test_id):
+    test = request.provider.get_test(test_id)
+    if test is None:
+        raise Http404
+ 
+    if test.status == Test.COMPLETED and not test.is_read:
+        test.mark_as_read()
+ 
+    return render(request, "core/provider_test_results.html", {
+        "test": test,
+        "responses": test.get_results(),
+        "accuracy": test.calculate_accuracy(),
+        "average_latency": test.calculate_average_latency(),
+    })
+ 
+ 
+@provider_required
+def provider_test_csv(request, test_id):
+    test = request.provider.get_test(test_id)
+    if test is None:
+        raise Http404
+ 
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = (
+        f'attachment; filename="{test.test_id}.csv"'
+    )
+    writer = csv.writer(response)
+    writer.writerow(Test.EXPORT_HEADERS)
+    writer.writerows(test.get_export_rows())
+    return response
