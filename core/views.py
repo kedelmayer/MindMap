@@ -232,8 +232,14 @@ def start_test(request, test_id):
             status=400,
         )
     
+    if test.status == test.COMPLETED:
+        return render(
+            request,
+            "core/link_used.html",
+            status=410,
+        )
+    
     request.session[REAL_TEST_SESSION_KEY] = test.test_id
-
     return redirect("core:practice_home")
 
 def practice_home(request):
@@ -258,11 +264,19 @@ def start_practice(request):
             "core/invalid_key.html",
             status=400
         )
+    practice = get_object_or_404(Test, test_id=PRACTICE_TEST_ID)
+    practice.responses.all().delete()
+    practice.status = Test.NOT_STARTED
+    practice.date_taken = None
+    practice.date_completed = None
+    practice.save(update_fields=["status", "date_taken", "date_completed"])
 
     return redirect(
         "core:assessment",
         test_id=PRACTICE_TEST_ID
     )
+    #BUG: Two patients taking the practice test simultaneously would reset each other's progress.
+    # I don't want to fix this right now, but if you're reading this during sprint 3 plz let me know bc I def fogot about it -Josh
 
 def practice_complete(request):
     if not request.session.get(REAL_TEST_SESSION_KEY):
