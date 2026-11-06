@@ -13,7 +13,6 @@ from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
 from .models import Provider, Route, PatientResponse, Test
 
 
-DEMO_TEST_ID = "T-DEMO001"
 PRACTICE_TEST_ID = "T-pr"
 REAL_TEST_SESSION_KEY = "pending_real_test_id"
 MAP_WIDTH = 1920
@@ -22,22 +21,6 @@ MAP_HEIGHT = 1080
 
 def home(request):
     return render(request, "core/home.html")
-
-
-def start_demo(request):
-    test = Test.objects.filter(test_id=DEMO_TEST_ID).first()
-
-    if test is None:
-        return render(
-            request,
-            "core/setup_required.html",
-            status=503,
-        )
-
-    return redirect(
-        "core:assessment",
-        test_id=test.test_id,
-    )
 
 
 #def _timer_key(test, turn):
@@ -433,20 +416,25 @@ def provider_create_patient(request):
  
  
 @provider_required
-def provider_patient(request, patient_id):
+def patient_profile(request, patient_id):
     provider = request.provider
     patient = provider.get_patient(patient_id)
     if patient is None:
         raise Http404
  
     tests = patient.tests.select_related("route").order_by("-date_created")
-    return render(request, "core/provider_patient.html", {
+    return render(request, "core/patient_profile.html", {
         "patient": patient,
         "average_accuracy": patient.get_average_accuracy(),
         "average_latency_ms": patient.get_average_latency(),
         "test_rows": [
             {
-                "test": t,
+                "completed": (True if t.status == Test.COMPLETED else False),
+                "status": t.status,
+                "date_created": t.date_created,
+                "date_completed": t.date_taken,
+                "avg_accuracy": t.calculate_accuracy,
+                "avg_latency": t.calculate_average_latency,
                 # only untaken tests need a link to send
                 "link": (
                     provider.get_test_link(request, t)
@@ -476,4 +464,4 @@ def provider_send_test(request, patient_id):
             f"Test {test.test_id} created. Link: "
             f"{provider.get_test_link(request, test)}",
         )
-    return redirect("core:provider_dashboard")
+    return patient_profile(request, patient)

@@ -5,7 +5,7 @@
 {% endblock %}
 {% block content %}
 <nav class="provider-nav">
-    <a class="brand" href="{% url 'core:provider_dashboard' %}">Money Road Map Test</a>
+    <a class="brand" href="{% url 'core:provider_dashboard' %}">Dashboard</a>
     {% if user.is_authenticated and user.provider_profile %}
     <div class="nav-right">
         <span class="nav-id">{{ user.provider_profile.display_name }} &middot; {{ user.provider_profile.provider_id }}</span>

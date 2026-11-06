@@ -27,22 +27,16 @@
             <tbody>
             {% for patient in patients %}
                 <tr>
-                    <td><strong>{{ patient.patient_id }}</strong></td>
+                    <td><a href="{% url 'core:patient_profile' patient.patient_id %}" class="btn">{{ patient.patient_id }}</button></td>
                     <td>{{ patient.test_count }}</td>
                     <td>{% if patient.unread_count %}<span class="badge">{{ patient.unread_count }} new</span>{% else %}&mdash;{% endif %}</td>
-                    <td>
-                        <form method="post" action="{% url 'core:provider_send_test' patient.patient_id %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn-small">Send test</button>
-                        </form>
-                    </td>
                 </tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
     {% else %}
-    <p class="note">No patients yet. Click &ldquo;Add patient&rdquo; to create an anonymous patient ID, then send them a test link.</p>
+    <p class="note">No patients yet. Click &ldquo;Add patient&rdquo; to create an anonymous patient ID.</p>
     {% endif %}
 </section>
 {% endblock %}

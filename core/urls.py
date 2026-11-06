@@ -6,7 +6,6 @@ app_name = "core"
 
 urlpatterns = [
     path("", views.home, name="home"),
-    path("start-demo/",views.start_demo,name="start_demo",),
     path("test/<str:test_id>/",views.assessment,name="assessment",),
     path("assessment/<str:test_id>/answer/",views.submit_answer,name="submit_answer",),
     path("test/<str:test_id>/complete/",views.test_complete,name="test_complete",),
@@ -24,5 +23,6 @@ urlpatterns = [
     path("provider/", views.provider_dashboard, name="provider_dashboard"),
     path("provider/settings/", views.provider_settings, name="provider_settings"),
     path("provider/patients/new/", views.provider_create_patient, name="provider_create_patient"),
+    path("provider/patients/<str:patient_id>/patient_profile/", views.patient_profile, name="patient_profile"),
     path("provider/patients/<str:patient_id>/send-test/", views.provider_send_test, name="provider_send_test"),
-]
+    ]
