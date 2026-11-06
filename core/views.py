@@ -465,3 +465,33 @@ def provider_send_test(request, patient_id):
             f"{provider.get_test_link(request, test)}",
         )
     return patient_profile(request, patient)
+
+@provider_required
+def provider_test_review(request, test_id):
+    # Only allow the provider to review their own patient's test.
+    test = get_object_or_404(
+        Test.objects.select_related("patient", "route"),
+        test_id=test_id,
+        patient__provider=request.user,
+    )
+
+    completed = test.status == Test.COMPLETED
+
+    return render(
+        request,
+        "core/provider_test_review.html",
+        {
+            "test": test,
+            "patient": test.patient,
+            "route": test.route,
+            "responses": test.get_results(),
+            "completed": completed,
+            "accuracy": (
+                test.calculate_accuracy() if completed else None
+            ),
+            "average_latency": (
+                test.calculate_average_latency()
+                if completed else None
+            ),
+        },
+    )
