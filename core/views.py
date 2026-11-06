@@ -1,10 +1,9 @@
 import json
-import csv
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, Http404, HttpResponse
+from django.http import JsonResponse, Http404
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
@@ -85,6 +84,24 @@ def assessment(request, test_id):
     test = get_object_or_404(
         Test.objects.select_related("patient", "route"),
         test_id=test_id,
+    )
+
+    if test.status == Test.COMPLETED:
+        return redirect("core:test_complete", test_id=test.test_id)
+
+    if test.status == Test.NOT_STARTED:
+        test.start_test()
+
+    current_turn = test.get_next_turn()
+
+    if current_turn is None:
+        test.complete_test()
+        return redirect("core:test_complete", test_id=test.test_id)
+
+    return render(
+        request,
+        "core/assessment.html",
+        _map_context(test, current_turn),
     )
 
 def patient_test_view(request, token):
@@ -390,7 +407,7 @@ def provider_dashboard(request):
     return render(request, "core/provider_dashboard.html", {
         "provider": provider,
         "patients": provider.get_dashboard_patients(),
-        "unread_count": provider.get_unread_results().count(),
+        "unread_count": provider.get_unread_tests().count(),
     })
  
  
@@ -412,7 +429,7 @@ def provider_settings(request):
 @require_POST
 def provider_create_patient(request):
     patient = request.provider.create_patient()
-    return redirect("core:provider_patient", patient_id=patient.patient_id)
+    return redirect("core:provider_dashboard")
  
  
 @provider_required
@@ -459,37 +476,4 @@ def provider_send_test(request, patient_id):
             f"Test {test.test_id} created. Link: "
             f"{provider.get_test_link(request, test)}",
         )
-    return redirect("core:provider_patient", patient_id=patient.patient_id)
- 
- 
-@provider_required
-def provider_test_results(request, test_id):
-    test = request.provider.get_test(test_id)
-    if test is None:
-        raise Http404
- 
-    if test.status == Test.COMPLETED and not test.is_read:
-        test.mark_as_read()
- 
-    return render(request, "core/provider_test_results.html", {
-        "test": test,
-        "responses": test.get_results(),
-        "accuracy": test.calculate_accuracy(),
-        "average_latency": test.calculate_average_latency(),
-    })
- 
- 
-@provider_required
-def provider_test_csv(request, test_id):
-    test = request.provider.get_test(test_id)
-    if test is None:
-        raise Http404
- 
-    response = HttpResponse(content_type="text/csv")
-    response["Content-Disposition"] = (
-        f'attachment; filename="{test.test_id}.csv"'
-    )
-    writer = csv.writer(response)
-    writer.writerow(Test.EXPORT_HEADERS)
-    writer.writerows(test.get_export_rows())
-    return response
+    return redirect("core:provider_dashboard")

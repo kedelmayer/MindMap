@@ -27,7 +27,6 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 LOGIN_URL = "core:provider_login"
-@login_required
 LOGIN_REDIRECT_URL = "core:provider_dashboard"
 LOGOUT_REDIRECT_URL = "core:provider_login"
 
