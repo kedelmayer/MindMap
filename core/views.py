@@ -87,13 +87,14 @@ def assessment(request, test_id):
         test_id=test_id,
     )
 
-    if test.status == Test.COMPLETED:
-        return redirect(
-            "core:test_complete",
-            test_id=test.test_id,
-        )
-
-    if test.status == Test.NOT_STARTED:
+def patient_test_view(request, token):
+    test = get_object_or_404(Test, access_token=token)
+ 
+    if test.status == "COMPLETED":
+        # No Retries, go right to results
+        return render(request, "tests/patient_results.html")
+ 
+    if test.status == "NOT_STARTED":
         test.start_test()
 
     current_turn = test.get_next_turn()
