@@ -429,8 +429,10 @@ def patient_profile(request, patient_id):
         "average_latency_ms": patient.get_average_latency(),
         "test_rows": [
             {
+                "test_id": t.test_id,
                 "completed": (True if t.status == Test.COMPLETED else False),
-                "status": t.status,
+                "status": ("Completed" if t.status == Test.COMPLETED else 
+                           "Not started" if t.status == Test.NOT_STARTED else "In progress"),
                 "date_created": t.date_created,
                 "date_completed": t.date_taken,
                 "avg_accuracy": t.calculate_accuracy,
@@ -444,7 +446,6 @@ def patient_profile(request, patient_id):
             for t in tests
         ],
     })
- 
  
 @provider_required
 @require_POST
@@ -464,7 +465,7 @@ def provider_send_test(request, patient_id):
             f"Test {test.test_id} created. Link: "
             f"{provider.get_test_link(request, test)}",
         )
-    return patient_profile(request, patient)
+    return redirect("core:patient_profile", patient_id=patient)
 
 @provider_required
 def provider_test_review(request, test_id):
