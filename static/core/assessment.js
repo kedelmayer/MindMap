@@ -52,7 +52,7 @@ pathCanvas.height = map.clientHeight;
 
 
 context.strokeStyle = "#3D85C6";
-context.lineWidth = 10;
+context.lineWidth = 16;
 context.lineCap = "round";
 context.lineJoin = "round";
 
