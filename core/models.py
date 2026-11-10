@@ -168,11 +168,13 @@ class Test(models.Model):
         return True
 
     def complete_test(self):
-        if self.status != "IN_PROGRESS":
+        if self.status != self.IN_PROGRESS:
             return False
-        self.status = "COMPLETED"
-        self.save()
-        return True
+
+        self.status = self.COMPLETED
+        self.date_completed = timezone.now()
+        self.save(update_fields=["status", "date_completed"])
+        return True   
 
     def mark_as_read(self):
         self.is_read = True
@@ -217,7 +219,7 @@ class Test(models.Model):
     def get_export_rows(self):
         """Preparing the test's data for export ."""
         def iso(value):
-            return value.isoformat() if value else ""
+            return timezone.localtime(value).isoformat() if value else ""
  
         for r in self.get_results():
             yield [
