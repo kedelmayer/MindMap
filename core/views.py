@@ -1,9 +1,10 @@
 import json
+import csv
 
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, Http404
+from django.http import JsonResponse, Http404, HttpResponse
 from django.views.decorators.http import require_POST
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
@@ -434,7 +435,7 @@ def patient_profile(request, patient_id):
                 "status": ("Completed" if t.status == Test.COMPLETED else 
                            "Not started" if t.status == Test.NOT_STARTED else "In progress"),
                 "date_created": t.date_created,
-                "date_completed": t.date_taken,
+                "date_completed": t.date_completed,
                 "avg_accuracy": t.calculate_accuracy,
                 "avg_latency": t.calculate_average_latency,
                 # only untaken tests need a link to send
@@ -496,3 +497,52 @@ def provider_test_review(request, test_id):
             ),
         },
     )
+@provider_required
+def provider_export_results(request, test_id):
+    test = get_object_or_404(
+        Test.objects.select_related("patient", "route"),
+        test_id=test_id,
+        patient__provider=request.user,
+    )
+
+    if test.status != Test.COMPLETED:
+        messages.error(
+            request,
+            "Results can only be downloaded after the test is completed.",
+        )
+        return redirect(
+            "core:provider_test_review",
+            test_id=test.test_id,
+        )
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        f'attachment; filename="test-results-{test.pk}.csv"'
+    )
+    response["Cache-Control"] = "private, no-store"
+
+    response.write("\ufeff")
+    writer = csv.writer(response)
+
+    writer.writerow(
+        Test.EXPORT_HEADERS
+        + ["accuracy_percent", "average_response_time_ms"]
+    )
+
+    accuracy = test.calculate_accuracy()
+    average_latency = test.calculate_average_latency()
+
+    def safe_cell(value):
+        if isinstance(value, str) and value.lstrip().startswith(
+            ("=", "+", "-", "@")
+        ):
+            return "'" + value
+        return value
+
+    for row in test.get_export_rows():
+        writer.writerow(
+            [safe_cell(value) for value in row]
+            + [accuracy, average_latency]
+        )
+
+    return response
