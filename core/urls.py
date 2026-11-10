@@ -25,5 +25,6 @@ urlpatterns = [
     path("provider/patients/new/", views.provider_create_patient, name="provider_create_patient"),
     path("provider/patients/<str:patient_id>/patient_profile/", views.patient_profile, name="patient_profile"),
     path("provider/patients/<str:patient_id>/send-test/", views.provider_send_test, name="provider_send_test"),
-    path("provider/tests/<str:test_id>/review/",views.provider_test_review,name="provider_test_review",),
+    path("provider/tests/<str:test_id>/review/",views.provider_test_review,name="provider_test_review"),
+    path("provider/tests/<str:test_id>/export/",views.provider_export_results,name="provider_export_results"),
     ]
