@@ -611,7 +611,195 @@ class Command(BaseCommand):
             patient=patient_6,
             route=route_6,
         )
+        # =================================================
+        # Route-7
+        # =================================================
+        route_7, _ = Route.objects.update_or_create(
+            route_id="R-7",
+            defaults={
+                "name": "Route 7",
 
+                # These files live under MEDIA_ROOT.
+                "map_image": "maps/map7.png",
+                "start_x": 381,
+                "start_y": 1030,
+
+                "number_of_turns": 24,
+            },
+        )
+
+
+        # -------------------------------------------------
+        # Route-7 Turns
+        # -------------------------------------------------
+
+        #coordinates for 1980x1080 map
+        turns_7 = [
+            (1, Turn.FORWARD, Turn.LEFT, Turn.WEST, 382, 867),
+            (2, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 24, 866),
+            (3, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 24, 699),
+            (4, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 359, 705),
+            (5, Turn.FORWARD, Turn.LEFT, Turn.WEST, 361, 537),
+            (6, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 27, 539),
+            (7, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 30, 41),
+            (8, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1122, 44),
+            (9, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1122, 361),
+            (10, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 778, 264),
+            (11, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 773, 380),
+            (12, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 414, 384),
+            (13, Turn.INVERTED, Turn.LEFT, Turn.EAST, 417, 553),
+            (14, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 764, 541),
+            (15, Turn.INVERTED, Turn.LEFT, Turn.EAST, 764, 697),
+            (16, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 1157, 700),
+            (17, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 1162, 536),
+            (18, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1530, 539),
+            (19, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1535, 701),
+            (20, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 1894, 700),
+            (21, Turn.FORWARD, Turn.LEFT, Turn.WEST, 1891, 207),
+            (22, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1538, 204),
+            (23, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1534, 374),
+            (24, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 1170, 369),
+        ]
+         for number, turn_type, answer, orientation, x, y in turns_7:
+            Turn.objects.update_or_create(
+                route=route_7,
+                sequence_number=number,
+                defaults={
+                    "turn_type": turn_type,
+                    "correct_direction": answer,
+                    "car_orientation": orientation,
+                    "turn_x": x,
+                    "turn_y": y,
+                },
+            )
+
+        route_7.sync_turn_count()
+
+        # -------------------------------------------------
+        # Patient-7
+        # -------------------------------------------------
+
+        patient_7, _ = Patient.objects.update_or_create(
+            patient_id="P-7",
+            defaults={
+                "provider": provider_1,
+            },
+        )
+
+        # -------------------------------------------------
+        # Test-7
+        # -------------------------------------------------
+
+        Test.objects.filter(test_id="T-7").delete()
+
+        Test.objects.create(
+            test_id="T-7",
+            patient=patient_7,
+            route=route_7,
+        )
+
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Routes ready."
+                "Open /test/<test_id>/ to start your test."
+            )
+        )
+        # =================================================
+        # Route-8
+        # =================================================
+        route_8, _ = Route.objects.update_or_create(
+            route_id="R-8",
+            defaults={
+                "name": "Route 8",
+
+                # These files live under MEDIA_ROOT.
+                "map_image": "maps/map8.png",
+                "start_x": 1893,
+                "start_y": 210,
+
+                "number_of_turns": 24,
+            },
+        )
+
+
+        # -------------------------------------------------
+        # Route-8 Turns
+        # -------------------------------------------------
+
+        #coordinates for 1980x1080 map
+        turns_8 = [
+            (1, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1559, 204),
+            (2, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1561, 373),
+            (3, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1889, 378),
+            (4, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1890, 560),
+            (5, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1542, 555),
+            (6, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1542, 806),
+            (7, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1891, 710),
+            (8, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1889, 886),
+            (9, Turn.LEFT_SHIFT, Turn.LEFT, Turn.SOUTH, 1544, 883),
+            (10, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1544, 1042),
+            (11, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 1155, 1040),
+            (12, Turn.FORWARD, Turn.LEFT, Turn.WEST, 1153, 867),
+            (13, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 768, 864),
+            (14, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 772, 716),
+            (15, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 1152, 610),
+            (16, Turn.FORWARD, Turn.LEFT, Turn.WEST, 1154, 537),
+            (17, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 386, 533),
+            (18, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 387, 376),
+            (19, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 758, 481),
+            (20, Turn.FORWARD, Turn.RIGHT, Turn.EAST, 759, 230),
+            (21, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTH, 1167, 237),
+            (22, Turn.INVERTED, Turn.LEFT, Turn.EAST, 1170, 471),
+            (23, Turn.RIGHT_SHIFT, Turn.LEFT, Turn.NORTH, 1509, 362),
+            (24, Turn.FORWARD, Turn.LEFT, Turn.WEST, 1509, 186),
+        ]
+
+        for number, turn_type, answer, orientation, x, y in turns_8:
+            Turn.objects.update_or_create(
+                route=route_8,
+                sequence_number=number,
+                defaults={
+                    "turn_type": turn_type,
+                    "correct_direction": answer,
+                    "car_orientation": orientation,
+                    "turn_x": x,
+                    "turn_y": y,
+                },
+            )
+
+        route_8.sync_turn_count()
+
+         # -------------------------------------------------
+        # Patient-8
+        # -------------------------------------------------
+
+        patient_8, _ = Patient.objects.update_or_create(
+            patient_id="P-8",
+            defaults={
+                "provider": provider_1,
+            },
+        )
+
+        # -------------------------------------------------
+        # Test-8
+        # -------------------------------------------------
+
+        Test.objects.filter(test_id="T-8").delete()
+
+        Test.objects.create(
+            test_id="T-8",
+            patient=patient_8,
+            route=route_8,
+        )
+
+
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Routes ready."
+                "Open /test/<test_id>/ to start your test."
+            )
+        )
         turns_9 = [
             (1, Turn.INVERTED, Turn.RIGHT, Turn.SOUTH, 1282, 259),
             (2, Turn.INVERTED, Turn.RIGHT, Turn.SOUTHWEST, 1074, 450),
