@@ -10,10 +10,18 @@
         If you choose the correct direction, the car will move to the next intersection.
         After you complete the practice test, you will be able to start the real test.
     </p>
-    <a class="button" href="{% url 'core:start_practice' %}">Start Practice Test</a>
+    <a id="start-practice" class="button" href="{% url 'core:start_practice' %}">Start Practice Test</a>    
     <p class="note">No patient personal information is collected.</p>
     <p class="note">Your responses will not be recorded.</p>
 
 
 </section>
+<script>
+    const startPractice = document.getElementById("start-practice");
+
+    startPractice.addEventListener("click", function (event) {
+        event.preventDefault();
+        window.open(startPractice.href, "assessmentWindow");
+    });
+</script>
 {% endblock %}
