@@ -388,9 +388,14 @@ def provider_logout(request):
 @provider_required
 def provider_dashboard(request):
     provider = request.provider
+    patients = provider.get_dashboard_patients()
+    query = request.GET.get("q", "").strip()
+    if query:
+        patients = patients.filter(patient_id__icontains = query)
     return render(request, "core/provider_dashboard.html", {
         "provider": provider,
-        "patients": provider.get_dashboard_patients(),
+        "patients": patients,
+        "query": query,
         "unread_count": provider.get_unread_tests().count(),
     })
  
