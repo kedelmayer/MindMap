@@ -2,7 +2,6 @@
 {% block title %}Dashboard{% endblock %}
 {% block provider_content %}
 <section class="card">
-    <div class="eyebrow">Dashboard</div>
     <h1>{{ provider.display_name }}</h1>
     <p class="note">Provider ID: <strong>{{ provider.provider_id }}</strong></p>
 
@@ -18,25 +17,36 @@
     </form>
 
     <h2>Patients</h2>
+    <form method="get" class = "patient-search">
+        <label for = "patient-search"> Search Patients</label>
+        <input
+            type="search"
+            id="patient-search"
+            name="q"
+            value="{{ query }}"
+            placeholder="Enter patient ID"
+        >
+        <button type="submit">Search</button>
+        {% if query %}
+            <a href = "{% url 'core:provider_dashboard' %}">Clear Search</a>
+        {% endif %}
+    </form>
     {% if patients %}
-    <div class="table-wrap">
-        <table>
-            <thead>
-                <tr><th>Patient ID</th><th>Tests</th><th>Unread results</th><th></th></tr>
-            </thead>
-            <tbody>
-            {% for patient in patients %}
-                <tr>
-                    <td><a href="{% url 'core:patient_profile' patient.patient_id %}" class="btn">{{ patient.patient_id }}</button></td>
-                    <td>{{ patient.test_count }}</td>
-                    <td>{% if patient.unread_count %}<span class="badge">{{ patient.unread_count }} new</span>{% else %}&mdash;{% endif %}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
+    <div class="patient-grid">
+        {% for patient in patients %}
+            <div class = "patient-card">
+                <h3><a href="{% url 'core:patient_profile' patient.patient_id %}" class="btn">{{ patient.patient_id }}</a></h3>
+                <p>Tests: {{ patient.test_count }}</p>
+                <p>{% if patient.unread_count %}<span class="badge">{{ patient.unread_count }} unread result{{ patient.unread_count|pluralize }} </span>{% else %}No unread results{% endif %}</p>
+            </div>
+        {% endfor %}
     </div>
     {% else %}
-    <p class="note">No patients yet. Click &ldquo;Add patient&rdquo; to create an anonymous patient ID.</p>
+        {% if query %}
+            <p class="note">No patients match your search</p>
+        {% else %}
+            <p class="note">No patients yet. Click &ldquo;Add patient&rdquo; to create an anonymous patient ID.</p>
+        {% endif %}
     {% endif %}
 </section>
 {% endblock %}
