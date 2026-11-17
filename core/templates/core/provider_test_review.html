@@ -1,4 +1,5 @@
 {% extends "core/provider_base.html" %}
+{% load static %}
 
 {% block title %}Test Review{% endblock %}
 
@@ -27,11 +28,34 @@
     <h2>Test Map</h2>
 
     {% if route.map_image %}
+    <div
+        id="review-map"
+        class="review-map"
+        data-map-width="1920"
+        data-map-height="1080"
+
+    >
         <img
             src="{{ route.map_image.url }}"
             alt="Map used for test {{ test.test_id }}"
-            style="max-width: 100%; height: auto;"
+            class="review-map-image"
         >
+        {% for response in responses %}
+            <span
+                class="review-turn-data"
+                hidden
+                data-turn="{{ response.turn.sequence_number }}"
+                data-x="{{ response.turn.turn_x }}"
+                data-y="{{ response.turn.turn_y }}"
+                data-correct="{{ response.is_correct|yesno:'true,false' }}"
+                data-answer="{{ response.selected_answer }}"
+                data-correct-answer="{{ response.correct_answer }}"
+                data-response-time="{{ response.response_time_ms }}"
+                data-orientation="{{ response.car_orientation }}"                    
+                data-timestamp="{{ response.timestamp|date:'m/d/Y H:i:s' }}"
+            ></span>
+        {% endfor %}
+    </div>
     {% else %}
         <p>No map is available for this test.</p>
     {% endif %}
@@ -83,4 +107,5 @@
         </a>
     </p>
 </section>
+<script src="{% static 'core/test_review.js' %}" defer></script>
 {% endblock %}

@@ -483,6 +483,7 @@ def provider_test_review(request, test_id):
     )
 
     completed = test.status == Test.COMPLETED
+    test.mark_as_read()
 
     return render(
         request,
