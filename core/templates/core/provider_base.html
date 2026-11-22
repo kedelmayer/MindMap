@@ -5,14 +5,29 @@
 {% endblock %}
 {% block content %}
 <nav class="provider-nav">
-    <a class="brand" href="{% url 'core:provider_dashboard' %}">Dashboard</a>
     {% if user.is_authenticated and user.provider_profile %}
+    <a class="brand" href="{% url 'core:provider_dashboard' %}">Mind<strong><span class="blue">Map</span></strong></a>
     <div class="nav-right">
-        <span class="nav-id">{{ user.provider_profile.display_name }} &middot; {{ user.provider_profile.provider_id }}</span>
-        <a href="{% url 'core:provider_settings' %}">Settings</a>
-        <form method="post" action="{% url 'core:provider_logout' %}" class="inline-form">
+        <span class="nav-id">{{ user.provider_profile.display_name }}</span>
+        <form method="post" action="{% url 'core:provider_settings' %}" class="whitebutton">
             {% csrf_token %}
-            <button type="submit" class="link-button">Log out</button>
+            <button type="submit" class="btn">Settings</button>
+        </form>
+        <form method="post" action="{% url 'core:provider_logout' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Log Out</button>
+        </form>
+    </div>
+    {% else %}
+    <a class="brand" href="{% url 'core:home' %}">Mind<strong><span class="blue">Map</span></strong></a>
+    <div class="nav-right">
+        <form method="post" action="{% url 'core:provider_login' %}" class="whitebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Log In</button>
+        </form>
+        <form method="post" action="{% url 'core:provider_signup' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Sign Up</button>
         </form>
     </div>
     {% endif %}
