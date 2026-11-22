@@ -1,21 +1,49 @@
 {% extends "core/base.html" %}
+{% load static %}
+
 {% block title %}Money Road Map Test{% endblock %}
+
 {% block content %}
 <section class="card landing">
     <div class="eyebrow">Practice</div>
     <h1>Money Road Map Test</h1>
-    <p class="lead">
-        Follow the car and choose LEFT or RIGHT at each intersection.
-        If you choose the wrong direction, the car will not move and you will be asked to try again.
-        If you choose the correct direction, the car will move to the next intersection.
-        After you complete the practice test, you will be able to start the real test.
+
+    <p class="lead" id="spoken-instructions">
+        Follow the car and choose LEFT or RIGHT at each intersection
+        from the car's perspective to stay on the route.
+        If you choose the wrong direction, the car will not move
+        and you will be asked to try again.
+        If you choose the correct direction, the car will move
+        to the next intersection.
+        After you complete the practice test, you will be able
+        to start the real test.
     </p>
-    <a id="start-practice" class="button" href="{% url 'core:start_practice' %}">Start Practice Test</a>    
+
+    <div class="instruction-audio">
+        <button type="button" id="listen-instructions" class="button">
+            Listen to Instructions
+        </button>
+        <button type="button" id="stop-instructions" class="button" disabled>
+            Stop Audio
+        </button>
+    </div>
+    <p id="audio-status" role="status" aria-live="polite"></p>
+
+    <a
+        id="start-practice"
+        class="button"
+        href="{% url 'core:start_practice' %}"
+        data-stop-instructions
+    >
+        Start Practice Test
+    </a>
+
     <p class="note">No patient personal information is collected.</p>
     <p class="note">Your responses will not be recorded.</p>
-
-
 </section>
+
+<script src="{% static 'core/instructions_audio.js' %}"></script>
+
 <script>
     const startPractice = document.getElementById("start-practice");
 
