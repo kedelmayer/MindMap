@@ -1,14 +1,57 @@
 {% extends "core/base.html" %}
+{% load static %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/home.css' %}">
+{% endblock %}
+
 {% block title %}MindMap{% endblock %}
+
 {% block content %}
-<section class="card landing">
+<div class="homepage" id="home">
     <div class="topnav">
         <a class="active" href="#home">Home</a>
         <a href="{% url 'core:provider_login' %}">Log In</a>
-        <a href="{% url 'core:provider_signup' %}">Sign Up</a>
     </div>
-    <h1>The Road Map to your cognitive health</h1>
-    <p>Driving patient care through comprehensive, accurate, and secure visuospatial testing.</p>
-    <a href="{% url 'core:provider_signup' %}" class="btn">Sign Up</button>
-</section>
+
+    <section class="card landing">
+        <h1>The Road Map to your cognitive health</h1>
+        <p>Driving patient care through comprehensive, accurate, and secure visuospatial testing.</p>
+        <a href="{% url 'core:provider_signup' %}" class="btn">Sign Up</a>
+    </section>
+
+    <div class="home-details">
+        <section>
+            <h2>About the Road Map Test</h2>
+            <p>
+                Patients follow a car along a route. The car stops at each intersection.
+                The patient must then select the correct turn (Left or Right) from the
+                car's perspective such that the car would stay on the given route.
+            </p>
+        </section>
+
+        <section>
+            <h2>How It Works</h2>
+            <ol>
+                <li>The provider creates a test and shares its link with the patient.</li>
+                <li>The patient completes a practice test, then takes the real test.</li>
+                <li>The provider reviews the completed test's results.</li>
+            </ol>
+        </section>
+
+        <section>
+            <h2>Getting Started</h2>
+            <p>
+                Providers can either create a new account or log in to their
+                Provider Dashboard in order to manage patients and tests.
+                You can add patients, create new tests, and review the results
+                of their tests.
+            </p>
+            <p>
+                Patients only need to receive a test link provided by their
+                provider and open it. Afterwards they will complete their test.
+            </p>
+        </section>
+    </div>
+</div>
 {% endblock %}
