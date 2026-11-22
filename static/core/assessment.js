@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
     const map = document.getElementById("map");
     const car = document.getElementById("car");
@@ -10,9 +9,26 @@ document.addEventListener("DOMContentLoaded", function () {
     const buttons = document.querySelectorAll(".answer-button");
     const progress = document.querySelector(".progress");
     const feedback = document.getElementById("feedback");
+    const status = document.getElementById("transition-status");
+
+    const say = (message) => {
+        if (status) {
+            status.textContent = message;
+        }
+    };
+
+    const wait = (ms) =>
+        new Promise((resolve) => setTimeout(resolve, ms));
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let finishing = false;
+
     if (!feedback) {
-    console.error("Feedback element is missing.");
-    return;
+        console.error("Feedback element is missing.");
+        return;
     }
 
     if (!map || !car || !form) {
@@ -33,67 +49,65 @@ document.addEventListener("DOMContentLoaded", function () {
     const turns = routeData.turns;
     const totalTurns = turns.length;
 
-const pathCanvas = document.createElement("canvas");
-const context = pathCanvas.getContext("2d");
+    const pathCanvas = document.createElement("canvas");
+    const context = pathCanvas.getContext("2d");
 
-pathCanvas.style.position = "absolute";
-pathCanvas.style.top = "0";
-pathCanvas.style.left = "0";
-pathCanvas.style.width = "100%";
-pathCanvas.style.height = "100%";
-pathCanvas.style.zIndex = "1";
+    pathCanvas.style.position = "absolute";
+    pathCanvas.style.top = "0";
+    pathCanvas.style.left = "0";
+    pathCanvas.style.width = "100%";
+    pathCanvas.style.height = "100%";
+    pathCanvas.style.zIndex = "1";
 
-map.insertBefore(pathCanvas, car);
-car.style.zIndex = "2";
+    map.insertBefore(pathCanvas, car);
+    car.style.zIndex = "2";
 
+    pathCanvas.width = map.clientWidth;
+    pathCanvas.height = map.clientHeight;
 
-pathCanvas.width = map.clientWidth;
-pathCanvas.height = map.clientHeight;
+    context.strokeStyle = "#3D85C6";
+    context.lineWidth = 16;
+    context.lineCap = "round";
+    context.lineJoin = "round";
 
+    let pathPoints = [];
 
-context.strokeStyle = "#3D85C6";
-context.lineWidth = 16;
-context.lineCap = "round";
-context.lineJoin = "round";
+    function initializePath() {
+        pathPoints = [
+            routeData.start,
+            ...turns.slice(0, currentTurnIndex).map(turn => ({
+                x: turn.x,
+                y: turn.y
+            }))
+        ];
 
-let pathPoints = [];
+        drawPath();
+    }
 
-function initializePath() {
-    pathPoints = [
-        routeData.start,
-        ...turns.slice(0, currentTurnIndex).map(turn => ({
-            x: turn.x,
-            y: turn.y
-        }))
-    ];
+    function drawPath(movingPoint = null) {
+        context.clearRect(0, 0, pathCanvas.width, pathCanvas.height);
 
-    drawPath();
-}
+        const points = movingPoint
+            ? [...pathPoints, movingPoint]
+            : pathPoints;
 
-function drawPath(movingPoint = null) {
-    context.clearRect(0, 0, pathCanvas.width, pathCanvas.height);
+        if (points.length < 2) return;
 
-    const points = movingPoint
-        ? [...pathPoints, movingPoint]
-        : pathPoints;
+        context.beginPath();
 
-    if (points.length < 2) return;
+        points.forEach(function (point, index) {
+            const x = (point.x / 100) * pathCanvas.width;
+            const y = (point.y / 100) * pathCanvas.height;
 
-    context.beginPath();
+            if (index === 0) {
+                context.moveTo(x, y);
+            } else {
+                context.lineTo(x, y);
+            }
+        });
 
-    points.forEach(function (point, index) {
-        const x = (point.x / 100) * pathCanvas.width;
-        const y = (point.y / 100) * pathCanvas.height;
-
-        if (index === 0) {
-            context.moveTo(x, y);
-        } else {
-            context.lineTo(x, y);
-        }
-    });
-
-    context.stroke();
-}
+        context.stroke();
+    }
 
     let currentTurnIndex = parseInt(map.dataset.turnNumber, 10) - 1;
     let answerStartTime = null;
@@ -110,9 +124,10 @@ function drawPath(movingPoint = null) {
         car.style.left = point.x + "%";
         car.style.top = point.y + "%";
     }
+
     function faceCarToward(from, to) {
-        const dx = to.x - from.x;
-        const dy = to.y - from.y;
+        const dx = (to.x - from.x) * map.clientWidth / 100;
+        const dy = (to.y - from.y) * map.clientHeight / 100;
 
         const angle =
             Math.atan2(dy, dx) * (180 / Math.PI) + 90;
@@ -129,6 +144,8 @@ function drawPath(movingPoint = null) {
     }
 
     function enableButtons() {
+        if (finishing) return;
+
         buttonsEnabled = true;
 
         buttons.forEach(function (button) {
@@ -137,6 +154,8 @@ function drawPath(movingPoint = null) {
 
         //question.textContent = "Which way should the car go?";
         answerStartTime = performance.now();
+
+        say("Choose LEFT or RIGHT.");
     }
 
     function updateProgress() {
@@ -152,6 +171,14 @@ function drawPath(movingPoint = null) {
     }
 
     function moveCar(from, to, duration, callback) {
+        if (reducedMotion) {
+            setCarPosition(to);
+            pathPoints.push(to);
+            drawPath();
+            callback();
+            return;
+        }
+
         const startTime = performance.now();
 
         function animate(currentTime) {
@@ -179,15 +206,49 @@ function drawPath(movingPoint = null) {
         requestAnimationFrame(animate);
     }
 
+    async function finishRoute(fromPoint) {
+        if (finishing) return;
+
+        finishing = true;
+        disableButtons();
+        feedback.textContent = "";
+        say("Finishing the route…");
+
+        const destination = routeData.finish;
+
+        if (
+            destination &&
+            Number.isFinite(destination.x) &&
+            Number.isFinite(destination.y) &&
+            destination.x >= 0 &&
+            destination.x <= 100 &&
+            destination.y >= 0 &&
+            destination.y <= 100
+        ) {
+            faceCarToward(fromPoint, destination);
+
+            await new Promise((resolve) => {
+                moveCar(fromPoint, destination, 900, resolve);
+            });
+        }
+
+        say(
+            isPractice
+                ? "Practice complete. Preparing your test…"
+                : "Test complete. Opening your results…"
+        );
+
+        await wait(1000);
+        window.location.href = completeUrl;
+    }
+
     function moveToCurrentTurn(fromPoint) {
         if (currentTurnIndex >= totalTurns) {
-            window.location.href = completeUrl;
+            finishRoute(fromPoint);
             return;
         }
 
         const currentTurn = turns[currentTurnIndex];
-
-        
 
         updateProgress();
         disableButtons();
@@ -198,6 +259,7 @@ function drawPath(movingPoint = null) {
             x: currentTurn.x,
             y: currentTurn.y
         };
+
         faceCarToward(fromPoint, destination);
 
         moveCar(fromPoint, destination, 900, function () {
@@ -236,8 +298,12 @@ function drawPath(movingPoint = null) {
             });
 
             const result = await response.json();
+
             console.log("Server response:", result);
-            console.log("Current turn index before advancing:", currentTurnIndex);
+            console.log(
+                "Current turn index before advancing:",
+                currentTurnIndex
+            );
 
             if (!response.ok || !result.success) {
                 throw new Error(
@@ -246,15 +312,18 @@ function drawPath(movingPoint = null) {
             }
 
             if (result.completed) {
-                //question.textContent = "Test complete!";
-                window.location.href = completeUrl;
+                await finishRoute(turns[currentTurnIndex]);
                 return;
             }
 
             const previousTurn = turns[currentTurnIndex];
 
             currentTurnIndex++;
-            console.log("Current turn index after advancing:", currentTurnIndex);
+
+            console.log(
+                "Current turn index after advancing:",
+                currentTurnIndex
+            );
             console.log("Next turn:", turns[currentTurnIndex]);
 
             const previousPoint = {
@@ -263,7 +332,6 @@ function drawPath(movingPoint = null) {
             };
 
             moveToCurrentTurn(previousPoint);
-
         } catch (error) {
             console.error("Answer submission failed:", error);
             //question.textContent =
@@ -275,42 +343,37 @@ function drawPath(movingPoint = null) {
     }
 
     async function submitPracticeAnswer(selectedAnswer) {
-    if (!buttonsEnabled) {
-        return;
+        if (!buttonsEnabled) {
+            return;
+        }
+
+        const currentTurn = turns[currentTurnIndex];
+
+        if (selectedAnswer === currentTurn.correct_answer) {
+            feedback.textContent = "Correct! Next turn.";
+            feedback.style.color = "green";
+
+            disableButtons();
+
+            const previousPoint = {
+                x: currentTurn.x,
+                y: currentTurn.y
+            };
+
+            currentTurnIndex++;
+            moveToCurrentTurn(previousPoint);
+        } else {
+            feedback.textContent = "Incorrect! Try again.";
+            feedback.style.color = "red";
+        }
     }
-
-    
-
-    const currentTurn = turns[currentTurnIndex];
-
-    if (selectedAnswer === currentTurn.correct_answer) {
-
-        feedback.textContent = "Correct! Next turn.";
-        feedback.style.color = "green";
-
-        disableButtons();
-
-        const previousPoint = {
-            x: currentTurn.x,
-            y: currentTurn.y
-        };
-
-        currentTurnIndex++;
-        moveToCurrentTurn(previousPoint);
-        
-    } else {
-        feedback.textContent = "Incorrect! Try again.";
-        feedback.style.color = "red";
-    }
-}
-
 
     buttons.forEach(function (button) {
         button.addEventListener("click", function () {
-            if(isPractice){
+            if (isPractice) {
                 console.log("Practice: submitting practice answer");
-                submitPracticeAnswer(button.dataset.answer)
-            }else{
+                submitPracticeAnswer(button.dataset.answer);
+            } else {
                 console.log("Test: submitting test answer");
                 submitAnswer(button.dataset.answer);
             }
@@ -340,5 +403,40 @@ function drawPath(movingPoint = null) {
 
     initializePath();
     setCarPosition(startingPoint);
-    moveToCurrentTurn(startingPoint);
+
+    async function begin() {
+        const mapImage = map.querySelector(".map-image");
+
+        try {
+            if (mapImage && !mapImage.complete) {
+                await new Promise((resolve, reject) => {
+                    mapImage.addEventListener("load", resolve, {
+                        once: true
+                    });
+                    mapImage.addEventListener("error", reject, {
+                        once: true
+                    });
+                });
+            }
+
+            if (mapImage && !mapImage.naturalWidth) {
+                throw new Error("Map unavailable");
+            }
+
+            for (const count of [3, 2, 1]) {
+                say(
+                    (isPractice ? "Practice" : "Test") +
+                    " begins in " + count + "…"
+                );
+                await wait(1000);
+            }
+
+            say("Watch the car…");
+            moveToCurrentTurn(startingPoint);
+        } catch (error) {
+            say("The map could not load. Reload this page to try again.");
+        }
+    }
+
+    begin();
 });

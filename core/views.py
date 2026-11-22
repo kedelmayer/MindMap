@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from functools import wraps
 from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
 from .models import Provider, Route, PatientResponse, Test
+from .route_finishes import get_route_finish
 
 
 PRACTICE_TEST_ID = "T-pr"
@@ -31,6 +32,7 @@ def _get_route_data(route):
     turns = route.get_turns()
 
     return {
+        "finish": get_route_finish(route, turns),
         "start": {
             "x": (route.start_x / MAP_WIDTH) * 100,
             "y": (route.start_y / MAP_HEIGHT) * 100,
