@@ -33,6 +33,68 @@ document.addEventListener("DOMContentLoaded", function () {
     const turns = routeData.turns;
     const totalTurns = turns.length;
 
+const pathCanvas = document.createElement("canvas");
+const context = pathCanvas.getContext("2d");
+
+pathCanvas.style.position = "absolute";
+pathCanvas.style.top = "0";
+pathCanvas.style.left = "0";
+pathCanvas.style.width = "100%";
+pathCanvas.style.height = "100%";
+pathCanvas.style.zIndex = "1";
+
+map.insertBefore(pathCanvas, car);
+car.style.zIndex = "2";
+
+
+pathCanvas.width = map.clientWidth;
+pathCanvas.height = map.clientHeight;
+
+
+context.strokeStyle = "#3D85C6";
+context.lineWidth = 16;
+context.lineCap = "round";
+context.lineJoin = "round";
+
+let pathPoints = [];
+
+function initializePath() {
+    pathPoints = [
+        routeData.start,
+        ...turns.slice(0, currentTurnIndex).map(turn => ({
+            x: turn.x,
+            y: turn.y
+        }))
+    ];
+
+    drawPath();
+}
+
+function drawPath(movingPoint = null) {
+    context.clearRect(0, 0, pathCanvas.width, pathCanvas.height);
+
+    const points = movingPoint
+        ? [...pathPoints, movingPoint]
+        : pathPoints;
+
+    if (points.length < 2) return;
+
+    context.beginPath();
+
+    points.forEach(function (point, index) {
+        const x = (point.x / 100) * pathCanvas.width;
+        const y = (point.y / 100) * pathCanvas.height;
+
+        if (index === 0) {
+            context.moveTo(x, y);
+        } else {
+            context.lineTo(x, y);
+        }
+    });
+
+    context.stroke();
+}
+
     let currentTurnIndex = parseInt(map.dataset.turnNumber, 10) - 1;
     let answerStartTime = null;
     let buttonsEnabled = false;
@@ -102,10 +164,13 @@ document.addEventListener("DOMContentLoaded", function () {
             };
 
             setCarPosition(point);
+            drawPath(point);
 
             if (progressValue < 1) {
                 requestAnimationFrame(animate);
             } else {
+                pathPoints.push(to);
+                drawPath();
                 setCarPosition(to);
                 callback();
             }
@@ -273,6 +338,7 @@ document.addEventListener("DOMContentLoaded", function () {
             y: turns[currentTurnIndex - 1].y
         };
 
+    initializePath();
     setCarPosition(startingPoint);
     moveToCurrentTurn(startingPoint);
 });

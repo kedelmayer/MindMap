@@ -1,15 +1,14 @@
 {% extends "core/base.html" %}
-{% block title %}Money Road Map Test{% endblock %}
+{% block title %}MindMap{% endblock %}
 {% block content %}
 <section class="card landing">
-    <div class="eyebrow">DEMO</div>
-    <h1>Money Road Map Test</h1>
-    <p class="lead">
-        Follow the car and choose LEFT or RIGHT at each intersection.
-        The demo records every answer, response time, correctness,
-        orientation, and timestamp in the Django database.
-    </p>
-    <a class="button" href="{% url 'core:start_demo' %}">Start Demo Test</a>
-    <p class="note">No patient personal information is collected.</p>
+    <div class="topnav">
+        <a class="active" href="#home">Home</a>
+        <a href="{% url 'core:provider_login' %}">Log In</a>
+        <a href="{% url 'core:provider_signup' %}">Sign Up</a>
+    </div>
+    <h1>The Road Map to your cognitive health</h1>
+    <p>Driving patient care through comprehensive, accurate, and secure visuospatial testing.</p>
+    <a href="{% url 'core:provider_signup' %}" class="btn">Sign Up</button>
 </section>
 {% endblock %}

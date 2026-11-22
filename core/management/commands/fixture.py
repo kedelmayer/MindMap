@@ -64,7 +64,7 @@ class Command(BaseCommand):
         route_pr.sync_turn_count()
 
         # -------------------------------------------------
-        # Patient-3
+        # Practice Test Patient
         # -------------------------------------------------
 
         patient_pr, _ = Patient.objects.update_or_create(
@@ -75,7 +75,7 @@ class Command(BaseCommand):
         )
 
         # -------------------------------------------------
-        # Test-3
+        # Practice Test
         # -------------------------------------------------
 
         Test.objects.filter(test_id="T-pr").delete()

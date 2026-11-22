@@ -55,15 +55,6 @@ class Patient(models.Model):
         ).aggregate(average=models.Avg("response_time_ms"))
 
         return round(result["average"] or 0, 2)
-    def get_average_accuracy(self):
-        qs = PatientResponse.objects.filter(test_patient=self)
-        total = qs.count
-        if total == 0:
-            return None
-        return qs.filter(is_correct=True).count() / total * 100
-    
-    def get_average_latency(self):
-        return PatientResponse.objects.foilter(test__patient=self).aggregate(avg=Avg("responce_time"))["avg"]
 
     def get_summary(self):
         return {
@@ -177,11 +168,13 @@ class Test(models.Model):
         return True
 
     def complete_test(self):
-        if self.status != "IN_PROGRESS":
+        if self.status != self.IN_PROGRESS:
             return False
-        self.status = "COMPLETED"
-        self.save()
-        return True
+
+        self.status = self.COMPLETED
+        self.date_completed = timezone.now()
+        self.save(update_fields=["status", "date_completed"])
+        return True   
 
     def mark_as_read(self):
         self.is_read = True
@@ -226,7 +219,7 @@ class Test(models.Model):
     def get_export_rows(self):
         """Preparing the test's data for export ."""
         def iso(value):
-            return value.isoformat() if value else ""
+            return timezone.localtime(value).isoformat() if value else ""
  
         for r in self.get_results():
             yield [
@@ -381,7 +374,7 @@ class PatientResponse(models.Model):
                 )
 
     @classmethod
-    def record_response(cls, test, turn, answer, response_time):
+    def record_response(cls, test, turn, answer, response_time_ms):
         # In case the test doesn't start for some reason
         if test.status != "IN_PROGRESS": 
             raise ValidationError("Test is not in progress.")
@@ -395,7 +388,7 @@ class PatientResponse(models.Model):
             raise ValidationError("Answer must be LEFT or RIGHT.")
 
         # If Patient is a Time Traveler
-        if response_time < 0:
+        if response_time_ms < 0:
             raise ValidationError("Invalid response time.")
         if cls.objects.filter(test=test, turn=turn).exists():
             raise ValidationError("This turn was already answered.")

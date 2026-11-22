@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/provider.css' %}">
+{% endblock %}
+{% block content %}
+<nav class="provider-nav">
+    <a class="brand" href="{% url 'core:provider_dashboard' %}">Dashboard</a>
+    {% if user.is_authenticated and user.provider_profile %}
+    <div class="nav-right">
+        <span class="nav-id">{{ user.provider_profile.display_name }} &middot; {{ user.provider_profile.provider_id }}</span>
+        <a href="{% url 'core:provider_settings' %}">Settings</a>
+        <form method="post" action="{% url 'core:provider_logout' %}" class="inline-form">
+            {% csrf_token %}
+            <button type="submit" class="link-button">Log out</button>
+        </form>
+    </div>
+    {% endif %}
+</nav>
+
+{% if messages %}
+<ul class="messages">
+    {% for message in messages %}
+    <li class="message {{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+{% block provider_content %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "core/provider_base.html" %}
+{% block title %}Patient Profile{% endblock %}
+{% block provider_content %}
+<section class="card">
+    <div class="eyebrow">Patient Profile</div>
+    <h1>Patient ID: {{ patient.patient_id }}</h1>
+    <form method="post" action="{% url 'core:provider_send_test' patient.patient_id %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-small">Generate Test Link</button>
+    </form>
+    {% if unread_count %}
+    <div class="banner">
+        You have {{ unread_count }} unread test result{{ unread_count|pluralize }}.
+    </div>
+    {% endif %}
+
+    <h2>Previous Test Results</h2>
+    {% if test_rows %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Test Status</th>
+                <th>Assigned On</th>
+                <th>Completed On</th>
+                <th>Average Accuracy</th>
+                <th>Average Response Time</th>
+                <th>Download Summary</th>
+                <th>See Detailed Results</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for test in test_rows %}
+                {% if test.completed %}
+                <tr>
+                    <td>{{test.status}}</td>
+                    <td>{{test.date_created}}</td>
+                    <td>{{test.date_completed}}</td>
+                    <td>{{test.avg_accuracy}}%</td>
+                    <td>{{test.avg_latency}} ms</td>
+                    <td><a href="{% url 'core:provider_export_results' test.test_id %}">Download CSV</a></td>
+                    <td><a href="{% url 'core:provider_test_review' test.test_id %}" class="btn">Detailed Results</button></a><td>
+                </tr>
+                {% else %}
+                    <tr>
+                    <td>{{test.status}}</td>
+                    <td>{{test.date_created}}</td>
+                    <td>-</td><td>-</td><td>-</td><td>-</td><td>-<td>
+                </tr>
+                {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="note">No tests yet. Click &ldquo;Generate Test Link&rdquo; to assign a new test.</p>
+    {% endif %}
+</section>
+{% endblock %}

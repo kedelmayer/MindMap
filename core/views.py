@@ -14,7 +14,6 @@ from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
 from .models import Provider, Route, PatientResponse, Test
 
 
-DEMO_TEST_ID = "T-DEMO001"
 PRACTICE_TEST_ID = "T-pr"
 REAL_TEST_SESSION_KEY = "pending_real_test_id"
 MAP_WIDTH = 1920
@@ -23,22 +22,6 @@ MAP_HEIGHT = 1080
 
 def home(request):
     return render(request, "core/home.html")
-
-
-def start_demo(request):
-    test = Test.objects.filter(test_id=DEMO_TEST_ID).first()
-
-    if test is None:
-        return render(
-            request,
-            "core/setup_required.html",
-            status=503,
-        )
-
-    return redirect(
-        "core:assessment",
-        test_id=test.test_id,
-    )
 
 
 #def _timer_key(test, turn):
@@ -85,6 +68,24 @@ def assessment(request, test_id):
     test = get_object_or_404(
         Test.objects.select_related("patient", "route"),
         test_id=test_id,
+    )
+
+    if test.status == Test.COMPLETED:
+        return redirect("core:test_complete", test_id=test.test_id)
+
+    if test.status == Test.NOT_STARTED:
+        test.start_test()
+
+    current_turn = test.get_next_turn()
+
+    if current_turn is None:
+        test.complete_test()
+        return redirect("core:test_complete", test_id=test.test_id)
+
+    return render(
+        request,
+        "core/assessment.html",
+        _map_context(test, current_turn),
     )
 
 def patient_test_view(request, token):
@@ -233,8 +234,14 @@ def start_test(request, test_id):
             status=400,
         )
     
+    if test.status == test.COMPLETED:
+        return render(
+            request,
+            "core/link_used.html",
+            status=410,
+        )
+    
     request.session[REAL_TEST_SESSION_KEY] = test.test_id
-
     return redirect("core:practice_home")
 
 def practice_home(request):
@@ -259,11 +266,19 @@ def start_practice(request):
             "core/invalid_key.html",
             status=400
         )
+    practice = get_object_or_404(Test, test_id=PRACTICE_TEST_ID)
+    practice.responses.all().delete()
+    practice.status = Test.NOT_STARTED
+    practice.date_taken = None
+    practice.date_completed = None
+    practice.save(update_fields=["status", "date_taken", "date_completed"])
 
     return redirect(
         "core:assessment",
         test_id=PRACTICE_TEST_ID
     )
+    #BUG: Two patients taking the practice test simultaneously would reset each other's progress.
+    # I don't want to fix this right now, but if you're reading this during sprint 3 plz let me know bc I def fogot about it -Josh
 
 def practice_complete(request):
     if not request.session.get(REAL_TEST_SESSION_KEY):
@@ -310,3 +325,230 @@ def start_real_test(request):
         "core:assessment",
         test_id=real_test_id
     )
+
+def provider_required(view):
+    """User must be logged in and have a Provider profile."""
+    @wraps(view)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        provider = getattr(request.user, "provider_profile", None)
+        if provider is None:
+            logout(request)
+            return redirect("core:provider_login")
+        request.provider = provider
+        return view(request, *args, **kwargs)
+    return wrapper
+ 
+ 
+def provider_signup(request):
+    if request.user.is_authenticated:
+        return redirect("core:provider_dashboard")
+ 
+    form = ProviderSignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        provider = form.save()
+        login(
+            request,
+            provider.user,
+            backend="django.contrib.auth.backends.ModelBackend",
+        )
+        messages.success(
+            request, f"Welcome! Your provider ID is {provider.provider_id}."
+        )
+        return redirect("core:provider_dashboard")
+ 
+    return render(request, "core/provider_signup.html", {"form": form})
+ 
+ 
+def provider_login(request):
+    form = ProviderLoginForm(request.POST or None)
+ 
+    if request.method == "POST" and form.is_valid():
+        provider = Provider.authenticate(
+            request,
+            email=form.cleaned_data["email"],
+            password=form.cleaned_data["password"],
+        )
+        if provider is not None:
+            login(request, provider.user)
+            return redirect(
+                request.GET.get("next") or "core:provider_dashboard"
+            )
+        form.add_error(None, "Invalid email or password.")
+ 
+    return render(request, "core/provider_login.html", {"form": form})
+ 
+ 
+@require_POST
+def provider_logout(request):
+    logout(request)
+    return redirect("core:provider_login")
+ 
+ 
+@provider_required
+def provider_dashboard(request):
+    provider = request.provider
+    patients = provider.get_dashboard_patients()
+    query = request.GET.get("q", "").strip()
+    if query:
+        patients = patients.filter(patient_id__icontains = query)
+    return render(request, "core/provider_dashboard.html", {
+        "provider": provider,
+        "patients": patients,
+        "query": query,
+        "unread_count": provider.get_unread_tests().count(),
+    })
+ 
+ 
+@provider_required
+def provider_settings(request):
+    form = DisplayNameForm(
+        request.POST or None,
+        initial={"display_name": request.provider.display_name},
+    )
+    if request.method == "POST" and form.is_valid():
+        request.provider.set_display_name(form.cleaned_data["display_name"])
+        messages.success(request, "Display name updated.")
+        return redirect("core:provider_dashboard")
+ 
+    return render(request, "core/provider_settings.html", {"form": form})
+ 
+ 
+@provider_required
+@require_POST
+def provider_create_patient(request):
+    patient = request.provider.create_patient()
+    return redirect("core:provider_dashboard")
+ 
+ 
+@provider_required
+def patient_profile(request, patient_id):
+    provider = request.provider
+    patient = provider.get_patient(patient_id)
+    if patient is None:
+        raise Http404
+ 
+    tests = patient.tests.select_related("route").order_by("-date_created")
+    return render(request, "core/patient_profile.html", {
+        "patient": patient,
+        "average_accuracy": patient.get_average_accuracy(),
+        "average_latency_ms": patient.get_average_latency(),
+        "test_rows": [
+            {
+                "test_id": t.test_id,
+                "completed": (True if t.status == Test.COMPLETED else False),
+                "status": ("Completed" if t.status == Test.COMPLETED else 
+                           "Not started" if t.status == Test.NOT_STARTED else "In progress"),
+                "date_created": t.date_created,
+                "date_completed": t.date_completed,
+                "avg_accuracy": t.calculate_accuracy,
+                "avg_latency": t.calculate_average_latency,
+                # only untaken tests need a link to send
+                "link": (
+                    provider.get_test_link(request, t)
+                    if t.status == Test.NOT_STARTED else None
+                ),
+            }
+            for t in tests
+        ],
+    })
+ 
+@provider_required
+@require_POST
+def provider_send_test(request, patient_id):
+    provider = request.provider
+    patient = provider.get_patient(patient_id)
+    if patient is None:
+        raise Http404
+ 
+    try:
+        test = provider.send_test(patient)  # route chosen automatically
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(
+            request,
+            f"Test {test.test_id} created. Link: "
+            f"{provider.get_test_link(request, test)}",
+        )
+    return redirect("core:patient_profile", patient_id=patient)
+
+@provider_required
+def provider_test_review(request, test_id):
+    # Only allow the provider to review their own patient's test.
+    test = get_object_or_404(
+        Test.objects.select_related("patient", "route"),
+        test_id=test_id,
+        patient__provider=request.user,
+    )
+
+    completed = test.status == Test.COMPLETED
+    test.mark_as_read()
+
+    return render(
+        request,
+        "core/provider_test_review.html",
+        {
+            "test": test,
+            "patient": test.patient,
+            "route": test.route,
+            "responses": test.get_results(),
+            "completed": completed,
+            "accuracy": (
+                test.calculate_accuracy() if completed else None
+            ),
+            "average_latency": (
+                test.calculate_average_latency()
+                if completed else None
+            ),
+        },
+    )
+@provider_required
+def provider_export_results(request, test_id):
+    test = get_object_or_404(
+        Test.objects.select_related("patient", "route"),
+        test_id=test_id,
+        patient__provider=request.user,
+    )
+
+    if test.status != Test.COMPLETED:
+        messages.error(
+            request,
+            "Results can only be downloaded after the test is completed.",
+        )
+        return redirect(
+            "core:provider_test_review",
+            test_id=test.test_id,
+        )
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = (
+        f'attachment; filename="test-results-{test.pk}.csv"'
+    )
+    response["Cache-Control"] = "private, no-store"
+
+    response.write("\ufeff")
+    writer = csv.writer(response)
+
+    writer.writerow(
+        Test.EXPORT_HEADERS
+        + ["accuracy_percent", "average_response_time_ms"]
+    )
+
+    accuracy = test.calculate_accuracy()
+    average_latency = test.calculate_average_latency()
+
+    def safe_cell(value):
+        if isinstance(value, str) and value.lstrip().startswith(
+            ("=", "+", "-", "@")
+        ):
+            return "'" + value
+        return value
+
+    for row in test.get_export_rows():
+        writer.writerow(
+            [safe_cell(value) for value in row]
+            + [accuracy, average_latency]
+        )
+
+    return response

@@ -1,0 +1,14 @@
+{% extends "core/provider_base.html" %}
+{% block title %}Provider Log In{% endblock %}
+{% block provider_content %}
+<section class="card narrow">
+    <div class="eyebrow">Providers</div>
+    <h1>Log in</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include "core/_form_fields.html" %}
+        <button type="submit" class="btn">Log in</button>
+    </form>
+    <p class="note">New provider? <a href="{% url 'core:provider_signup' %}">Create an account</a></p>
+</section>
+{% endblock %}

@@ -27,6 +27,8 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 LOGIN_URL = "core:provider_login"
+LOGIN_REDIRECT_URL = "core:provider_dashboard"
+LOGOUT_REDIRECT_URL = "core:provider_login"
 
 # Application definition
 
@@ -106,7 +108,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/New_York'
 
 USE_I18N = True
 
