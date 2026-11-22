@@ -454,9 +454,9 @@ class Command(BaseCommand):
             )
         )
 
-        # ------------------------------------------------
+        # ================================================
         # Route-5
-        # ------------------------------------------------
+        # ================================================
 
         route_5, _ = Route.objects.update_or_create(
             route_id="R-5",
@@ -533,9 +533,9 @@ class Command(BaseCommand):
             route=route_5,
         )
 
-        # ------------------------------------------------
+        # ================================================
         # Route-6
-        # ------------------------------------------------
+        # ================================================
 
         route_6, _ = Route.objects.update_or_create(
             route_id="R-6",
@@ -660,7 +660,7 @@ class Command(BaseCommand):
             (23, Turn.INVERTED, Turn.RIGHT, Turn.WEST, 1534, 374),
             (24, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 1170, 369),
         ]
-         for number, turn_type, answer, orientation, x, y in turns_7:
+        for number, turn_type, answer, orientation, x, y in turns_7:
             Turn.objects.update_or_create(
                 route=route_7,
                 sequence_number=number,
@@ -770,7 +770,7 @@ class Command(BaseCommand):
 
         route_8.sync_turn_count()
 
-         # -------------------------------------------------
+        # -------------------------------------------------
         # Patient-8
         # -------------------------------------------------
 
@@ -800,6 +800,22 @@ class Command(BaseCommand):
                 "Open /test/<test_id>/ to start your test."
             )
         )
+
+        # ================================================
+        # Route-9
+        # ================================================
+
+        route_9, _ = Route.objects.update_or_create(
+            route_id="R-9",
+            defaults={
+                "name": "Route 9",
+                "map_image": "maps/map9.png",
+                "start_x": 1280,
+                "start_y": 105,
+                "number_of_turns": 24,
+            },
+        )
+
         turns_9 = [
             (1, Turn.INVERTED, Turn.RIGHT, Turn.SOUTH, 1282, 259),
             (2, Turn.INVERTED, Turn.RIGHT, Turn.SOUTHWEST, 1074, 450),
@@ -864,9 +880,9 @@ class Command(BaseCommand):
             route=route_9,
         )
 
-        # ------------------------------------------------
+        # ================================================
         # Route-10
-        # ------------------------------------------------
+        # ================================================
 
         route_10, _ = Route.objects.update_or_create(
             route_id="R-10",
@@ -879,8 +895,6 @@ class Command(BaseCommand):
             },
         )
 
-        
-        
         turns_10 = [
             (1, Turn.FORWARD, Turn.LEFT, Turn.WEST, 650, 780),
             (2, Turn.LEFT_SHIFT, Turn.RIGHT, Turn.NORTH, 330, 780),
@@ -890,7 +904,7 @@ class Command(BaseCommand):
             (6, Turn.INVERTED, Turn.RIGHT, Turn.SOUTHWEST, 645, 567),
             (7, Turn.LEFT_SHIFT, Turn.LEFT, Turn.EAST, 366, 660),
             (8, Turn.RIGHT_SHIFT, Turn.RIGHT, Turn.SOUTHEAST, 965, 660),
-            (9, Turn.FORWARD, Turn.LEFT, Turn.NOTHEAST, 1120, 852),
+            (9, Turn.FORWARD, Turn.LEFT, Turn.NORTHEAST, 1120, 852),
             (10, Turn.FORWARD, Turn.LEFT, Turn.NORTH, 1280, 709),
             (11, Turn.LEFT_SHIFT, Turn.LEFT, Turn.WEST, 1280, 540),
             (12, Turn.FORWARD, Turn.RIGHT, Turn.NORTH, 965, 540),
