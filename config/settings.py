@@ -134,3 +134,8 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+DEFAULT_FROM_EMAIL = "no-reply@example.com"
+
+TEST_LINK_VALID_DAYS = 7
+TEST_LINK_EXPIRY_CHOICES = (1, 3, 7, 14, 30)

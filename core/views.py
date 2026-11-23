@@ -4,10 +4,13 @@ import csv
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, Http404, HttpResponse
-from django.views.decorators.http import require_POST
+from django.conf import settings, Http404, HttpResponse
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from functools import wraps
 from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
@@ -66,7 +69,16 @@ def _map_context(test, current_turn, error_message=None):
 
     }
 
+def _can_access(request, test_id):
+    return (
+        test_id in (PRACTICE_TEST_ID, PRACTICE_TEST_ID)
+        or request.session.get(REAL_TEST_SESSION_KEY) == test_id
+    )
+
 def assessment(request, test_id):
+    if not _can_access(request, test_id):
+            return render(request, "core/invalid_key.html", status=400)
+    
     test = get_object_or_404(
         Test.objects.select_related("patient", "route"),
         test_id=test_id,
@@ -118,6 +130,11 @@ def patient_test_view(request, token):
 
 @require_POST
 def submit_answer(request, test_id):
+    if not _can_access(request, test_id):
+        return JsonResponse(
+            {"success": False, "error": "Not authorized."}, status=403
+        )
+    
     test = get_object_or_404(
         Test.objects.select_related("route"),
         test_id=test_id,
@@ -199,6 +216,8 @@ def submit_answer(request, test_id):
 
 
 def test_complete(request, test_id):
+    if not _can_access(request, test_id):
+        return render(request, "core/invalid_key.html", status=400)
     test = get_object_or_404(
         Test.objects.select_related("patient", "route"),
         test_id=test_id,
@@ -223,26 +242,21 @@ def test_complete(request, test_id):
         },
     )
 
-def start_test(request, test_id):
+def start_test(request, token):
     test = get_object_or_404(
         Test,
-        test_id=test_id
+        access_token=token
     )
 
     if test.test_id == PRACTICE_TEST_ID:
-        return render(
-            request,
-            "core/invalid_key.html",
-            status=400,
-        )
-    
+        return render(request, "core/invalid_key.html", status=400)
+
     if test.status == test.COMPLETED:
-        return render(
-            request,
-            "core/link_used.html",
-            status=410,
-        )
-    
+        return render(request, "core/link_used.html", status=410)
+
+    if test.status == test.NOT_STARTED and test.is_expired():
+        return render(request, "core/link_expired.html", status=410)
+
     request.session[REAL_TEST_SESSION_KEY] = test.test_id
     return redirect("core:practice_home")
 
@@ -555,3 +569,57 @@ def provider_export_results(request, test_id):
         )
 
     return response
+
+
+def _json_error(message, status=400):
+    return JsonResponse({"success": False, "error": message}, status=status)
+
+
+@login_required
+@require_POST
+def create_test_link(request, patient_id):
+    provider = getattr(request.user, "provider_profile", None)
+    if provider is None:
+        return _json_error("This account is not a provider.", 403)
+
+    patient = provider.get_patient(patient_id)
+    if patient is None:
+        raise Http404
+
+    raw_days = request.POST.get("valid_days") or settings.TEST_LINK_VALID_DAYS
+    try:
+        valid_days = int(raw_days)
+    except (TypeError, ValueError):
+        return _json_error("Invalid expiration.")
+    if valid_days not in settings.TEST_LINK_EXPIRY_CHOICES:
+        return _json_error("Invalid expiration.")
+
+    email = request.POST.get("email", "").strip()
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError:
+            return _json_error("Enter a valid email address.")
+
+    try:
+        test = provider.send_test(patient, valid_days=valid_days)
+    except ValidationError as error:
+        return _json_error(error.messages[0])
+
+    link = Provider.get_test_link(request, test)
+
+    emailed = False
+    if email:
+        try:
+            provider.send_test_link(test, link, email)
+            emailed = True
+        except Exception:
+            emailed = False
+
+    return JsonResponse({
+        "success": True,
+        "link": link,
+        "test_id": test.test_id,
+        "expires_at": test.expires_at.isoformat(),
+        "emailed": emailed,
+    })

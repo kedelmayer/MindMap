@@ -10,7 +10,7 @@ urlpatterns = [
     path("assessment/<str:test_id>/answer/",views.submit_answer,name="submit_answer",),
     path("test/<str:test_id>/complete/",views.test_complete,name="test_complete",),
     
-    path("test/<str:test_id>/start/",views.start_test,name="start_test"),
+    path("test/<str:token>/start/",views.start_test,name="start_test"),
     path("practice/",views.practice_home,name="practice_home"),
     path("practice/start/",views.start_practice,name="start_practice"),
     path("practice/complete/",views.practice_complete,name="practice_complete"),
