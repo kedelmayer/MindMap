@@ -35,7 +35,7 @@
             <div class = "patient-card">
                 <h3><a href="{% url 'core:patient_profile' patient.patient_id %}" class="btn">{{ patient.patient_id }}</a></h3>
                 <p>Tests: {{ patient.test_count }}</p>
-                <p>{% if patient.unread_count %}<span class="badge">{{ patient.unread_count }} unread result{{ patient.unread_count|pluralize }} </span>{% else %}No unread results{% endif %}</p>
+                <p>{% if patient.unread_count %}<span class="badge">{{ patient.unread_count }} unread result{{ patient.unread_count|pluralize }} </span>{% else %}<i>No unread results</i>{% endif %}</p>
             </div>
         {% endfor %}
     </div>

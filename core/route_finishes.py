@@ -24,7 +24,7 @@ def get_route_finish(route, turns):
         return None
 
     expected_last_turn, finish = entry
-    last_turn = turns[-1]
+    last_turn = turns[0]
 
     # Avoid using this endpoint if the route's final turn has changed.
     if (last_turn.turn_x, last_turn.turn_y) != expected_last_turn:

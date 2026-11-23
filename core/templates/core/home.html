@@ -3,13 +3,11 @@
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'core/home.css' %}">
+<link rel="stylesheet" href="{% static 'core/provider.css' %}">
 {% endblock %}
 
 {% block title %}MindMap{% endblock %}
-{% load static %}
-{% block extra_head %}
-<link rel="stylesheet" href="{% static 'core/provider.css' %}">
-{% endblock %}
+
 {% block content %}
 <section class="card landing">
 <nav class="provider-nav">
@@ -40,15 +38,16 @@
     </div>
     {% endif %}
 </nav>
-    <h1>The Road Map to your cognitive health</h1>
-    <p>Driving patient care through comprehensive, accurate, and secure visuospatial testing.</p>
-    <a href="{% url 'core:provider_signup' %}" class="btn">Sign Up</button>
+
 </section>
 
     <section class="card landing">
-        <h1>The Road Map to your cognitive health</h1>
+        <h1>The <strong><span class="blue">Road Map</span></strong> to your cognitive health</h1>
         <p>Driving patient care through comprehensive, accurate, and secure visuospatial testing.</p>
-        <a href="{% url 'core:provider_signup' %}" class="btn">Sign Up</a>
+        <form method="post" action="{% url 'core:provider_signup' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Sign Up</button>
+        </form>
     </section>
 
     <div class="home-details">
