@@ -503,6 +503,7 @@ def provider_test_review(request, test_id):
                 test.calculate_average_latency()
                 if completed else None
             ),
+            "struggle": test.get_struggle_orientation(),
         },
     )
 @provider_required

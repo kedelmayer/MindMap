@@ -229,7 +229,41 @@ class Test(models.Model):
                 r.correct_answer, r.selected_answer, r.is_correct,
                 r.response_time_ms, iso(r.timestamp),
             ]
+    
+    def get_struggle_orientation(self):
+        """Returns the car orientation the patient struggled with the most."""
+        stats = {}
+        for r in self.responses.all():
+            s = stats.setdefault(r.car_orientation, {"total": 0, "incorrect": 0, "time": 0})
+            s["total"] += 1
+            s["time"] += r.response_time_ms
+            if not r.is_correct:
+                s["incorrect"] += 1
 
+        if not stats:
+            return None
+
+        labels = dict(Turn.ORIENTATIONS)
+        rows = [
+            {
+                "orientation": orientation,
+                "label": labels.get(orientation, orientation),
+                "total": s["total"],
+                "incorrect": s["incorrect"],
+                "avg_latency_ms": round(s["time"] / s["total"], 2),
+            }
+            for orientation, s in stats.items()
+        ]
+
+        rows.sort(
+            key=lambda row: (row["incorrect"], row["avg_latency_ms"]),
+            reverse=True,
+        )
+        top = rows[0]
+        top["decided_by_latency"] = any(
+            row["incorrect"] == top["incorrect"] for row in rows[1:]
+        )
+        return top
 
 class Turn(models.Model):
     """One decision point on a route."""
