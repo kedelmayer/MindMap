@@ -2,11 +2,13 @@
 {% block title %}MindMap - Patient Profile{% endblock %}
 {% block provider_content %}
 <section class="card">
-    <h1>Patient ID: {{ patient.patient_id }}</h1>
-    <form method="post" action="{% url 'core:provider_send_test' patient.patient_id %}" class="bluebutton">
+    <div class="profile-grid">
+    <a class="patient-head">Patient ID: <strong>{{ patient.patient_id }}</strong></a>
+    <form method="post" action="{% url 'core:provider_send_test' patient.patient_id %}" class="test-link">
         {% csrf_token %}
         <button type="submit" class="btn">Generate Test Link</button>
     </form>
+    </div>
 
     {% if unread_count %}
     <div class="banner">
@@ -14,8 +16,8 @@
     </div>
     {% endif %}
 
-    <h2>Previous Test Results</h2>
     {% if test_rows %}
+    <a class="test-head">Previous Test Results</a>
     <div class="centerTable">
         <table style="margin-left:auto;margin-right:auto;">
             <thead>

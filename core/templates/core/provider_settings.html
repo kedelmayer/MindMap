@@ -1,12 +1,14 @@
 {% extends "core/provider_base.html" %}
-{% block title %}Settings{% endblock %}
+{% block title %}MindMap - Settings{% endblock %}
 {% block provider_content %}
 <section class="card narrow">
     <h2>Change Account Settings</h2>
-    <p class="note">Provider ID: <strong>{{ user.provider_profile.provider_id }}</strong> &middot; {{ user.email }}</p>
+    <p class="note">Provider ID: <strong>{{ user.provider_profile.provider_id }}</strong><br> 
+    Email: {{ user.email }}</p>
     <form method="post" novalidate class="bluebutton">
         {% csrf_token %}
         {% include "core/_form_fields.html" %}
+        <br>
         <button type="submit" class="btn">Save</button>
     </form>
         <a class="btn-secondary" href="{% url 'core:provider_dashboard' %}">Cancel</a>

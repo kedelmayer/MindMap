@@ -1,12 +1,14 @@
-
 {% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/test.css' %}">
+{% endblock %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Money Road Map Test</title>
+    <a class="brand">Mind<strong><span class="blue">Map</span></strong></a><br>
 
     <link
         rel="stylesheet"
@@ -18,8 +20,6 @@
     <div class="test-page">
 
         <header class="test-header">
-            <h1>Money Road Map Test</h1>
-
             <div class="progress">
                 Turn {{ turn_number }} of {{ total_turns }}
             </div>
@@ -115,5 +115,6 @@
     {{ route_data|json_script:"route-data" }}
 
     <script src="{% static 'core/assessment.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'core/test.css' %}">
 </body>
 </html>

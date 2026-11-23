@@ -1,20 +1,23 @@
 {% extends "core/base.html" %}
 {% load static %}
-
-{% block title %}Money Road Map Test{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/test.css' %}">
+{% endblock %}
+{% block title %}MindMap{% endblock %}
 
 {% block content %}
 <section class="card landing">
-    <div class="eyebrow">REAL TEST</div>
-    <h1>Money Road Map Test</h1>
+    <a class="brand">Mind<strong><span class="blue">Map</span></strong></a><br>
+    <a class="test-label">Real Test</a>
 
     <p class="lead" id="spoken-instructions">
         Follow the car and choose LEFT or RIGHT at each intersection
-        from the car's perspective to stay on the route.
+        from the car's perspective to stay on the route.<br>
         The car will move regardless of whether your choice
-        is correct or incorrect.
-        <strong>Your responses will be recorded.</strong>
-        The test records your answers and response times.
+        is correct or incorrect.<br></p>
+    <p class="end-pr">
+        <strong>Your responses will be recorded.</strong><br>
+        The test records your answers and response times.<br>
     </p>
 
     <div class="instruction-audio">
@@ -35,7 +38,7 @@
         Start Assessment
     </a>
 
-    <p class="note">No patient personal information is collected.</p>
+    <p class="note"><i>No patient personal information is collected.</i></p>
 </section>
 
 <script src="{% static 'core/instructions_audio.js' %}"></script>

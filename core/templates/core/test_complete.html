@@ -1,10 +1,14 @@
 {% extends "core/base.html" %}
-{% block title %}Test Complete{% endblock %}
+{% block title %}MindMap{% endblock %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/test.css' %}">
+{% endblock %}
+
 {% block content %}
 <section class="card">
-    <div class="eyebrow">TEST COMPLETE</div>
-    <h1>Money Road Map Test</h1>
-    <p>Your responses have been saved.  You may close this tab.</p>
+    <a class="brand">Mind<strong><span class="blue">Map</span></strong></a><br>
+    <a class="test-label">Test Complete</a>
 
     <div class="summary">
         <div><span>Test ID: </span><strong>{{ test.test_id }}</strong></div>

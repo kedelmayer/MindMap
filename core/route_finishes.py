@@ -17,6 +17,7 @@ ROUTE_FINISHES = {
 
 
 def get_route_finish(route, turns):
+    turns = list(turns)
     filename = str(route.map_image.name).rsplit("/", 1)[-1]
     entry = ROUTE_FINISHES.get(filename)
 
@@ -24,7 +25,7 @@ def get_route_finish(route, turns):
         return None
 
     expected_last_turn, finish = entry
-    last_turn = turns[0]
+    last_turn = turns[-1]
 
     # Avoid using this endpoint if the route's final turn has changed.
     if (last_turn.turn_x, last_turn.turn_y) != expected_last_turn:

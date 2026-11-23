@@ -1,5 +1,5 @@
 {% extends "core/provider_base.html" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}Mindmap - Dashboard{% endblock %}
 {% block provider_content %}
 <section class="card">
     <h1>{{ provider.display_name }}</h1>
@@ -25,7 +25,7 @@
         >
         <button type="submit">Search</button>
         {% if query %}
-            <a href = "{% url 'core:provider_dashboard' %}">Clear Search</a>
+            <a href = "{% url 'core:provider_dashboard' %}" class="whitebutton">Clear Search</a>
         {% endif %}
     </form>
     
