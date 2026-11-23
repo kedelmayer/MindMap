@@ -1,15 +1,87 @@
 {% extends "core/base.html" %}
-{% block title %}Money Road Map Test{% endblock %}
+{% load static %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/home.css' %}">
+<link rel="stylesheet" href="{% static 'core/provider.css' %}">
+{% endblock %}
+
+{% block title %}MindMap{% endblock %}
+
 {% block content %}
 <section class="card landing">
-    <div class="eyebrow">DEMO</div>
-    <h1>Money Road Map Test</h1>
-    <p class="lead">
-        Follow the car and choose LEFT or RIGHT at each intersection.
-        The demo records every answer, response time, correctness,
-        orientation, and timestamp in the Django database.
-    </p>
-    <a class="button" href="{% url 'core:start_demo' %}">Start Demo Test</a>
-    <p class="note">No patient personal information is collected.</p>
+<nav class="provider-nav">
+    {% if user.is_authenticated and user.provider_profile %}
+    <a class="brand" href="{% url 'core:provider_dashboard' %}">Mind<strong><span class="blue">Map</span></strong></a>
+    <div class="nav-right">
+        <span class="nav-id">{{ user.provider_profile.display_name }}</span>
+        <form method="post" action="{% url 'core:provider_settings' %}" class="whitebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Settings</button>
+        </form>
+        <form method="post" action="{% url 'core:provider_logout' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Log Out</button>
+        </form>
+    </div>
+    {% else %}
+    <a class="brand" href="{% url 'core:home' %}">Mind<strong><span class="blue">Map</span></strong></a>
+    <div class="nav-right">
+        <form method="post" action="{% url 'core:provider_login' %}" class="whitebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Log In</button>
+        </form>
+        <form method="post" action="{% url 'core:provider_signup' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Sign Up</button>
+        </form>
+    </div>
+    {% endif %}
+</nav>
+
 </section>
+
+    <section class="card landing">
+        <h1>The <strong><span class="blue">Road Map</span></strong> to your cognitive health</h1>
+        <p>Driving patient care through comprehensive, accurate, and secure visuospatial testing.</p>
+        <form method="post" action="{% url 'core:provider_signup' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Sign Up</button>
+        </form>
+    </section>
+
+    <div class="home-details">
+        <section>
+            <h2>About the Road Map Test</h2>
+            <p>
+                Patients follow a car along a route. The car stops at each intersection.
+                The patient must then select the correct turn (Left or Right) from the
+                car's perspective such that the car would stay on the given route.
+            </p>
+        </section>
+
+        <section>
+            <h2>How It Works</h2>
+            <ol>
+                <li>The provider creates a test and shares its link with the patient.</li>
+                <li>The patient completes a practice test, then takes the real test.</li>
+                <li>The provider reviews the completed test's results.</li>
+            </ol>
+        </section>
+
+        <section>
+            <h2>Getting Started</h2>
+            <p>
+                Providers can either create a new account or log in to their
+                Provider Dashboard in order to manage patients and tests.
+                You can add patients, create new tests, and review the results
+                of their tests.
+            </p>
+            <p>
+                Patients only need to receive a test link provided by their
+                provider and open it. Afterwards they will complete their test.
+            </p>
+        </section>
+    </div>
+</div>
 {% endblock %}

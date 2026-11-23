@@ -26,7 +26,9 @@ SECRET_KEY = 'django-insecure-l*%k#2fvwqxg%dj@+&$1_%0@x4fh9p1jx&woh(!lp%wx(rtg-=
 DEBUG = True
 
 ALLOWED_HOSTS = []
-
+LOGIN_URL = "core:provider_login"
+LOGIN_REDIRECT_URL = "core:provider_dashboard"
+LOGOUT_REDIRECT_URL = "core:provider_login"
 
 # Application definition
 
@@ -106,7 +108,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/New_York'
 
 USE_I18N = True
 

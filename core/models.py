@@ -2,6 +2,8 @@ import uuid
 import random
 import secrets
 
+from django.db import IntegrityError, models, transaction
+from django.db.models import Avg
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
@@ -62,8 +64,8 @@ class Patient(models.Model):
         return {
             "patient_id": self.patient_id,
             "average_accuracy": self.get_average_accuracy(),
-            "average_latency_ms": self.get_average_latency(),
-            "number_of_tests": self.tests.count(),
+            "average_latency": self.get_average_latency(),
+            "number_of_tests": tests.count()
         }
 
 class Route(models.Model):
@@ -92,10 +94,11 @@ class Route(models.Model):
         self.number_of_turns = self.turns.count()
         self.save(update_fields=["number_of_turns"])
 
+    PRACTICE_ROUTE_ID = "R-pr"
     @classmethod
     def pick_for_patient(cls, patient):
         """Automatically chooses a route. Prioritizes routes that the patient has not yet taken."""
-        routes = cls.objects.filter(number_of_turns__gt=0)
+        routes = cls.objects.filter(number_of_turns__gt=0).exclude(route_id=cls.PRACTICE_ROUTE_ID)
         pool = list(routes.exclude(tests__patient=patient)) or list(routes)
         return random.choice(pool) if pool else None
 
@@ -185,12 +188,11 @@ class Test(models.Model):
         )
 
     def start_test(self):
-        if self.status != self.NOT_STARTED:
+        if self.status != "NOT_STARTED":
             return False
-
-        self.status = self.IN_PROGRESS
+        self.status = "IN_PROGRESS"
         self.date_taken = timezone.now()
-        self.save(update_fields=["status", "date_taken"])
+        self.save()
         return True
 
     def complete_test(self):
@@ -200,16 +202,27 @@ class Test(models.Model):
         self.status = self.COMPLETED
         self.date_completed = timezone.now()
         self.save(update_fields=["status", "date_completed"])
-        return True
+        return True   
 
     def mark_as_read(self):
         self.is_read = True
         self.save(update_fields=["is_read"])
 
     def get_results(self):
-        return self.responses.select_related("turn").order_by(
-            "turn__sequence_number"
-        )
+        return self.responses.select_related("turn").order_by("turn__sequence_number")
+
+    def get_next_turn(self):
+        answered = self.responses.values_list("turn_id", flat=True)
+        return self.route.get_turns().exclude(id__in=answered).first()
+    def get_accuracy(self):
+        qs = self.responses.all()
+        total = qs.count()
+        if total == 0:
+            return None
+        return qs.filter(is_correct=True).count() / total * 100
+    def get_latency(self):
+        qs = self.responses.all()
+        return qs.aggregate(avg=Avg("response_time"))["avg"]
 
     def get_next_turn(self):
         answered_turn_ids = self.responses.values_list("turn_id", flat=True)
@@ -234,7 +247,7 @@ class Test(models.Model):
     def get_export_rows(self):
         """Preparing the test's data for export ."""
         def iso(value):
-            return value.isoformat() if value else ""
+            return timezone.localtime(value).isoformat() if value else ""
  
         for r in self.get_results():
             yield [
@@ -390,28 +403,24 @@ class PatientResponse(models.Model):
 
     @classmethod
     def record_response(cls, test, turn, answer, response_time_ms):
-        answer = str(answer).upper()
+        # In case the test doesn't start for some reason
+        if test.status != "IN_PROGRESS": 
+            raise ValidationError("Test is not in progress.")
 
-        if test.status != Test.IN_PROGRESS:
-            raise ValidationError(
-                "The test is not currently in progress."
-            )
-
+        # In case test routes don't match
         if turn.route_id != test.route_id:
-            raise ValidationError(
-                "The turn does not belong to this test."
-            )
+            raise ValidationError("Turn does not belong to this test's route.")
 
-        if answer not in {Turn.LEFT, Turn.RIGHT}:
-            raise ValidationError(
-                "Answer must be LEFT or RIGHT."
-            )
+        #If somehow the button doesn't send the correct signal
+        if answer not in ("LEFT", "RIGHT"):
+            raise ValidationError("Answer must be LEFT or RIGHT.")
 
+        # If Patient is a Time Traveler
+        if response_time_ms < 0:
+            raise ValidationError("Invalid response time.")
         if cls.objects.filter(test=test, turn=turn).exists():
-            raise ValidationError(
-                "This turn has already been answered."
-            )
-
+            raise ValidationError("This turn was already answered.")
+ 
         try:
             response_time_ms = int(round(float(response_time_ms)))
         except (TypeError, ValueError):

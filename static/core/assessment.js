@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
     const map = document.getElementById("map");
     const car = document.getElementById("car");
@@ -10,9 +9,26 @@ document.addEventListener("DOMContentLoaded", function () {
     const buttons = document.querySelectorAll(".answer-button");
     const progress = document.querySelector(".progress");
     const feedback = document.getElementById("feedback");
+    const status = document.getElementById("transition-status");
+
+    const say = (message) => {
+        if (status) {
+            status.textContent = message;
+        }
+    };
+
+    const wait = (ms) =>
+        new Promise((resolve) => setTimeout(resolve, ms));
+
+    const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let finishing = false;
+
     if (!feedback) {
-    console.error("Feedback element is missing.");
-    return;
+        console.error("Feedback element is missing.");
+        return;
     }
 
     if (!map || !car || !form) {
@@ -33,6 +49,66 @@ document.addEventListener("DOMContentLoaded", function () {
     const turns = routeData.turns;
     const totalTurns = turns.length;
 
+    const pathCanvas = document.createElement("canvas");
+    const context = pathCanvas.getContext("2d");
+
+    pathCanvas.style.position = "absolute";
+    pathCanvas.style.top = "0";
+    pathCanvas.style.left = "0";
+    pathCanvas.style.width = "100%";
+    pathCanvas.style.height = "100%";
+    pathCanvas.style.zIndex = "1";
+
+    map.insertBefore(pathCanvas, car);
+    car.style.zIndex = "2";
+
+    pathCanvas.width = map.clientWidth;
+    pathCanvas.height = map.clientHeight;
+
+    context.strokeStyle = "#3D85C6";
+    context.lineWidth = 16;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+
+    let pathPoints = [];
+
+    function initializePath() {
+        pathPoints = [
+            routeData.start,
+            ...turns.slice(0, currentTurnIndex).map(turn => ({
+                x: turn.x,
+                y: turn.y
+            }))
+        ];
+
+        drawPath();
+    }
+
+    function drawPath(movingPoint = null) {
+        context.clearRect(0, 0, pathCanvas.width, pathCanvas.height);
+
+        const points = movingPoint
+            ? [...pathPoints, movingPoint]
+            : pathPoints;
+
+        if (points.length < 2) return;
+
+        context.beginPath();
+
+        points.forEach(function (point, index) {
+            const x = (point.x / 100) * pathCanvas.width;
+            const y = (point.y / 100) * pathCanvas.height;
+
+            if (index === 0) {
+                context.moveTo(x, y);
+            } else {
+                context.lineTo(x, y);
+            }
+        });
+
+        context.stroke();
+    }
+
     let currentTurnIndex = parseInt(map.dataset.turnNumber, 10) - 1;
     let answerStartTime = null;
     let buttonsEnabled = false;
@@ -50,9 +126,10 @@ document.addEventListener("DOMContentLoaded", function () {
         car.style.left = point.x + "%";
         car.style.top = point.y + "%";
     }
+
     function faceCarToward(from, to) {
-        const dx = to.x - from.x;
-        const dy = to.y - from.y;
+        const dx = (to.x - from.x) * map.clientWidth / 100;
+        const dy = (to.y - from.y) * map.clientHeight / 100;
 
         const angle =
             Math.atan2(dy, dx) * (180 / Math.PI) + 90;
@@ -76,6 +153,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function enableButtons() {
+        if (finishing) return;
+
         buttonsEnabled = true;
 
         buttons.forEach(function (button) {
@@ -84,6 +163,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         //question.textContent = "Which way should the car go?";
         answerStartTime = performance.now();
+
+        say("Choose LEFT or RIGHT.");
     }
 
     function updateProgress() {
@@ -99,6 +180,14 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function moveCar(from, to, duration, callback) {
+        if (reducedMotion) {
+            setCarPosition(to);
+            pathPoints.push(to);
+            drawPath();
+            callback();
+            return;
+        }
+
         const startTime = performance.now();
 
         function animate(currentTime) {
@@ -111,10 +200,13 @@ document.addEventListener("DOMContentLoaded", function () {
             };
 
             setCarPosition(point);
+            drawPath(point);
 
             if (progressValue < 1) {
                 requestAnimationFrame(animate);
             } else {
+                pathPoints.push(to);
+                drawPath();
                 setCarPosition(to);
                 callback();
             }
@@ -123,15 +215,49 @@ document.addEventListener("DOMContentLoaded", function () {
         requestAnimationFrame(animate);
     }
 
+    async function finishRoute(fromPoint) {
+        if (finishing) return;
+
+        finishing = true;
+        disableButtons();
+        feedback.textContent = "";
+        say("Finishing the route…");
+
+        const destination = routeData.finish;
+
+        if (
+            destination &&
+            Number.isFinite(destination.x) &&
+            Number.isFinite(destination.y) &&
+            destination.x >= 0 &&
+            destination.x <= 100 &&
+            destination.y >= 0 &&
+            destination.y <= 100
+        ) {
+            faceCarToward(fromPoint, destination);
+
+            await new Promise((resolve) => {
+                moveCar(fromPoint, destination, 900, resolve);
+            });
+        }
+
+        say(
+            isPractice
+                ? "Practice complete. Preparing your test…"
+                : "Test complete. Opening your results…"
+        );
+
+        await wait(1000);
+        window.location.href = completeUrl;
+    }
+
     function moveToCurrentTurn(fromPoint) {
         if (currentTurnIndex >= totalTurns) {
-            window.location.href = completeUrl;
+            finishRoute(fromPoint);
             return;
         }
 
         const currentTurn = turns[currentTurnIndex];
-
-        
 
         updateProgress();
         disableButtons();
@@ -142,6 +268,7 @@ document.addEventListener("DOMContentLoaded", function () {
             x: currentTurn.x,
             y: currentTurn.y
         };
+
         faceCarToward(fromPoint, destination);
 
         moveCar(fromPoint, destination, 900, function () {
@@ -180,8 +307,12 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             const result = await response.json();
+
             console.log("Server response:", result);
-            console.log("Current turn index before advancing:", currentTurnIndex);
+            console.log(
+                "Current turn index before advancing:",
+                currentTurnIndex
+            );
 
             if (!response.ok || !result.success) {
                 throw new Error(
@@ -190,15 +321,18 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (result.completed) {
-                //question.textContent = "Test complete!";
-                window.location.href = completeUrl;
+                await finishRoute(turns[currentTurnIndex]);
                 return;
             }
 
             const previousTurn = turns[currentTurnIndex];
 
             currentTurnIndex++;
-            console.log("Current turn index after advancing:", currentTurnIndex);
+
+            console.log(
+                "Current turn index after advancing:",
+                currentTurnIndex
+            );
             console.log("Next turn:", turns[currentTurnIndex]);
 
             const previousPoint = {
@@ -207,7 +341,6 @@ document.addEventListener("DOMContentLoaded", function () {
             };
 
             moveToCurrentTurn(previousPoint);
-
         } catch (error) {
             console.error("Answer submission failed:", error);
             //question.textContent =
@@ -219,42 +352,37 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     async function submitPracticeAnswer(selectedAnswer) {
-    if (!buttonsEnabled) {
-        return;
+        if (!buttonsEnabled) {
+            return;
+        }
+
+        const currentTurn = turns[currentTurnIndex];
+
+        if (selectedAnswer === currentTurn.correct_answer) {
+            feedback.textContent = "Correct! Next turn.";
+            feedback.style.color = "green";
+
+            disableButtons();
+
+            const previousPoint = {
+                x: currentTurn.x,
+                y: currentTurn.y
+            };
+
+            currentTurnIndex++;
+            moveToCurrentTurn(previousPoint);
+        } else {
+            feedback.textContent = "Incorrect! Try again.";
+            feedback.style.color = "red";
+        }
     }
-
-    
-
-    const currentTurn = turns[currentTurnIndex];
-
-    if (selectedAnswer === currentTurn.correct_answer) {
-
-        feedback.textContent = "Correct! Next turn.";
-        feedback.style.color = "green";
-
-        disableButtons();
-
-        const previousPoint = {
-            x: currentTurn.x,
-            y: currentTurn.y
-        };
-
-        currentTurnIndex++;
-        moveToCurrentTurn(previousPoint);
-        
-    } else {
-        feedback.textContent = "Incorrect! Try again.";
-        feedback.style.color = "red";
-    }
-}
-
 
     buttons.forEach(function (button) {
         button.addEventListener("click", function () {
-            if(isPractice){
+            if (isPractice) {
                 console.log("Practice: submitting practice answer");
-                submitPracticeAnswer(button.dataset.answer)
-            }else{
+                submitPracticeAnswer(button.dataset.answer);
+            } else {
                 console.log("Test: submitting test answer");
                 submitAnswer(button.dataset.answer);
             }
@@ -282,6 +410,42 @@ document.addEventListener("DOMContentLoaded", function () {
             y: turns[currentTurnIndex - 1].y
         };
 
+    initializePath();
     setCarPosition(startingPoint);
-    moveToCurrentTurn(startingPoint);
+
+    async function begin() {
+        const mapImage = map.querySelector(".map-image");
+
+        try {
+            if (mapImage && !mapImage.complete) {
+                await new Promise((resolve, reject) => {
+                    mapImage.addEventListener("load", resolve, {
+                        once: true
+                    });
+                    mapImage.addEventListener("error", reject, {
+                        once: true
+                    });
+                });
+            }
+
+            if (mapImage && !mapImage.naturalWidth) {
+                throw new Error("Map unavailable");
+            }
+
+            for (const count of [3, 2, 1]) {
+                say(
+                    (isPractice ? "Practice" : "Test") +
+                    " begins in " + count + "…"
+                );
+                await wait(1000);
+            }
+
+            say("Watch the car…");
+            moveToCurrentTurn(startingPoint);
+        } catch (error) {
+            say("The map could not load. Reload this page to try again.");
+        }
+    }
+
+    begin();
 });

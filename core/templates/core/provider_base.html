@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/provider.css' %}">
+{% endblock %}
+{% block content %}
+<nav class="provider-nav">
+    {% if user.is_authenticated and user.provider_profile %}
+    <a class="brand" href="{% url 'core:provider_dashboard' %}">Mind<strong><span class="blue">Map</span></strong></a>
+    <div class="nav-right">
+        <span class="nav-id">{{ user.provider_profile.display_name }}</span>
+        <form method="post" action="{% url 'core:provider_settings' %}" class="whitebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Settings</button>
+        </form>
+        <form method="post" action="{% url 'core:provider_logout' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Log Out</button>
+        </form>
+    </div>
+    {% else %}
+    <a class="brand" href="{% url 'core:home' %}">Mind<strong><span class="blue">Map</span></strong></a>
+    <div class="nav-right">
+        <form method="post" action="{% url 'core:provider_login' %}" class="whitebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Log In</button>
+        </form>
+        <form method="post" action="{% url 'core:provider_signup' %}" class="bluebutton">
+            {% csrf_token %}
+            <button type="submit" class="btn">Sign Up</button>
+        </form>
+    </div>
+    {% endif %}
+</nav>
+
+{% if messages %}
+<ul class="messages">
+    {% for message in messages %}
+    <li class="message {{ message.tags }}">{{ message }}</li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+{% block provider_content %}{% endblock %}
+{% endblock %}
