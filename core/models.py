@@ -1,5 +1,6 @@
 import uuid
 import random
+import secrets
 
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
@@ -8,6 +9,7 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 from django.urls import reverse
+from datetime import timedelta
 
 
 class Patient(models.Model):
@@ -95,6 +97,8 @@ class Route(models.Model):
         pool = list(routes.exclude(tests__patient=patient)) or list(routes)
         return random.choice(pool) if pool else None
 
+def generate_token(): return secrets.token_urlsafe(16)
+
 class Test(models.Model):
     """One patient's attempt at one route."""
 
@@ -124,6 +128,14 @@ class Test(models.Model):
         (COMPLETED, "Completed"),
     ]
 
+    access_token = models.CharField(
+        max_length=32,
+        unique=True,
+        default=generate_token,
+        editable=False,
+    )
+    expires_at = models.DateTimeField(null=True, blank=True)
+
     test_id = models.CharField(max_length=10, unique=True)
     patient = models.ForeignKey(
         Patient,
@@ -148,12 +160,24 @@ class Test(models.Model):
     def __str__(self):
         return self.test_id
 
+    def get_absolute_url(self):
+            return reverse(
+                    "core:start_test",
+                    kwargs={"token": self.access_token}
+                    )
+
+    def is_expired(self):
+        return self.expires_at is not None and timezone.now() > self.expires_at
+
     @classmethod
-    def create_test(cls, patient, route):
+    def create_test(cls, patient, route, valid_days=7):
+        # valid_days limits the time the link is avaliable.
+        # Alter here, or alter it in the create_test() call later
         return cls.objects.create(
             test_id=f"T-{uuid.uuid4().hex[:8].upper()}",
             patient=patient,
             route=route,
+            expires_at=timezone.now() + timedelta(days=valid_days),
         )
 
     def start_test(self):
@@ -522,7 +546,7 @@ class Provider(models.Model):
     def get_test_link(request, test):
         """Generates a test URL to send to the patient."""
         return request.build_absolute_uri(
-            reverse("core:start_test", args=[test.test_id])
+            test.get_absolute_url()
         )
 
     def get_tests(self):

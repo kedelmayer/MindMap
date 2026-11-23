@@ -75,7 +75,16 @@ def _map_context(test, current_turn, error_message=None):
 
     }
 
+def _can_access(request, test_id):
+    return (
+        test_id in (PRACTICE_TEST_ID, DEMO_TEST_ID)
+        or request.session.get(REAL_TEST_SESSION_KEY) == test_id
+    )
+
 def assessment(request, test_id):
+    if not _can_access(request, test_id):
+            return render(request, "core/invalid_key.html", status=400)
+    
     test = get_object_or_404(
         Test.objects.select_related("patient", "route"),
         test_id=test_id,
@@ -108,6 +117,11 @@ def assessment(request, test_id):
 
 @require_POST
 def submit_answer(request, test_id):
+    if not _can_access(request, test_id):
+        return JsonResponse(
+            {"success": False, "error": "Not authorized."}, status=403
+        )
+    
     test = get_object_or_404(
         Test.objects.select_related("route"),
         test_id=test_id,
@@ -189,6 +203,8 @@ def submit_answer(request, test_id):
 
 
 def test_complete(request, test_id):
+    if not _can_access(request, test_id):
+        return render(request, "core/invalid_key.html", status=400)
     test = get_object_or_404(
         Test.objects.select_related("patient", "route"),
         test_id=test_id,
@@ -213,21 +229,22 @@ def test_complete(request, test_id):
         },
     )
 
-def start_test(request, test_id):
+def start_test(request, token):
     test = get_object_or_404(
         Test,
-        test_id=test_id
+        access_token=token
     )
 
     if test.test_id == PRACTICE_TEST_ID:
-        return render(
-            request,
-            "core/invalid_key.html",
-            status=400,
-        )
+        return render(request, "core/invalid_key.html", status=400)
+
+    if test.status == Test.COMPLETED:
+        return render(request, "core/already_completed.html", status=410)
+
+    if test.status == Test.NOT_STARTED and test.is_expired():
+        return render(request, "core/link_expired.html", status=410)
 
     request.session[REAL_TEST_SESSION_KEY] = test.test_id
-
     return redirect("core:practice_home")
 
 def practice_home(request):
