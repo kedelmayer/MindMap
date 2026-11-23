@@ -1,11 +1,14 @@
 import json
 
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
-from .models import PatientResponse, Test
+from .models import PatientResponse, Provider, Test
 
 
 DEMO_TEST_ID = "T-DEMO001"
@@ -320,3 +323,56 @@ def start_real_test(request):
         "core:assessment",
         test_id=real_test_id
     )
+
+def _json_error(message, status=400):
+    return JsonResponse({"success": False, "error": message}, status=status)
+
+
+@login_required
+@require_POST
+def create_test_link(request, patient_id):
+    provider = getattr(request.user, "provider_profile", None)
+    if provider is None:
+        return _json_error("This account is not a provider.", 403)
+
+    patient = provider.get_patient(patient_id)
+    if patient is None:
+        raise Http404
+
+    raw_days = request.POST.get("valid_days") or settings.TEST_LINK_VALID_DAYS
+    try:
+        valid_days = int(raw_days)
+    except (TypeError, ValueError):
+        return _json_error("Invalid expiration.")
+    if valid_days not in settings.TEST_LINK_EXPIRY_CHOICES:
+        return _json_error("Invalid expiration.")
+
+    email = request.POST.get("email", "").strip()
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError:
+            return _json_error("Enter a valid email address.")
+
+    try:
+        test = provider.send_test(patient, valid_days=valid_days)
+    except ValidationError as error:
+        return _json_error(error.messages[0])
+
+    link = Provider.get_test_link(request, test)
+
+    emailed = False
+    if email:
+        try:
+            provider.send_test_link(test, link, email)
+            emailed = True
+        except Exception:
+            emailed = False
+
+    return JsonResponse({
+        "success": True,
+        "link": link,
+        "test_id": test.test_id,
+        "expires_at": test.expires_at.isoformat(),
+        "emailed": emailed,
+    })

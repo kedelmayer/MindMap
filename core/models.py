@@ -6,11 +6,13 @@ from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
 from django.db import models, transaction
 from django.utils import timezone
 from django.urls import reverse
 from datetime import timedelta
 
+from django.conf import settings
 
 class Patient(models.Model):
     """Anonymous patient record owned by one provider."""
@@ -98,6 +100,8 @@ class Route(models.Model):
         return random.choice(pool) if pool else None
 
 def generate_token(): return secrets.token_urlsafe(16)
+def default_valid_days():
+    return getattr(settings, "TEST_LINK_VALID_DAYS", 7)
 
 class Test(models.Model):
     """One patient's attempt at one route."""
@@ -170,9 +174,9 @@ class Test(models.Model):
         return self.expires_at is not None and timezone.now() > self.expires_at
 
     @classmethod
-    def create_test(cls, patient, route, valid_days=7):
-        # valid_days limits the time the link is avaliable.
-        # Alter here, or alter it in the create_test() call later
+    def create_test(cls, patient, route, valid_days=None):
+        if valid_days is None:
+            valid_days = default_valid_days()
         return cls.objects.create(
             test_id=f"T-{uuid.uuid4().hex[:8].upper()}",
             patient=patient,
@@ -532,15 +536,31 @@ class Provider(models.Model):
             ),
         )
 
-    def send_test(self, patient,route=None):
+    def send_test(self, patient, route=None, valid_days=None):
         if patient.provider_id != self.user.id:
             raise ValidationError("This is not your patient.")
-        
+
         route = route or Route.pick_for_patient(patient)
         if route is None:
             raise ValidationError("No available routes for this patient.")
 
-        return Test.create_test(patient=patient, route=route)
+        return Test.create_test(
+            patient=patient, route=route, valid_days=valid_days
+    )
+
+    def send_test_link(self, test, link, to_email):
+        expires = timezone.localtime(test.expires_at).strftime("%B %d, %Y")
+        send_mail(
+            subject="Your Money Road Map test link",
+            message=(
+                "You have been sent a visuospatial test.\n\n"
+                "Open this link in the browser you will use to take it:\n"
+                f"{link}\n\n"
+                f"The link expires on {expires}."
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[to_email],
+        )
 
     @staticmethod
     def get_test_link(request, test):
