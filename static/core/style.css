@@ -8,6 +8,7 @@ body {
     width: 100%;
     max-width: 1920px;
     aspect-ratio: 16 / 9;
+    margin: 0 auto;
     overflow: hidden;
 }
 
