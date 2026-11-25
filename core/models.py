@@ -2,14 +2,13 @@ import uuid
 import random
 import secrets
 
-from django.db import IntegrityError, models, transaction
+from django.db import models, transaction
 from django.db.models import Avg
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
-from django.db import models, transaction
 from django.utils import timezone
 from django.urls import reverse
 from datetime import timedelta
@@ -65,7 +64,7 @@ class Patient(models.Model):
             "patient_id": self.patient_id,
             "average_accuracy": self.get_average_accuracy(),
             "average_latency": self.get_average_latency(),
-            "number_of_tests": tests.count()
+            "number_of_tests": self.tests.count()
         }
 
 class Route(models.Model):
@@ -403,35 +402,27 @@ class PatientResponse(models.Model):
 
     @classmethod
     def record_response(cls, test, turn, answer, response_time_ms):
-        # In case the test doesn't start for some reason
-        if test.status != "IN_PROGRESS": 
-            raise ValidationError("Test is not in progress.")
+        answer = str(answer).upper()
 
-        # In case test routes don't match
+        if test.status != Test.IN_PROGRESS:
+            raise ValidationError("The test is not currently in progress.")
+
         if turn.route_id != test.route_id:
-            raise ValidationError("Turn does not belong to this test's route.")
+            raise ValidationError("The turn does not belong to this test.")
 
-        #If somehow the button doesn't send the correct signal
-        if answer not in ("LEFT", "RIGHT"):
+        if answer not in {Turn.LEFT, Turn.RIGHT}:
             raise ValidationError("Answer must be LEFT or RIGHT.")
 
-        # If Patient is a Time Traveler
-        if response_time_ms < 0:
-            raise ValidationError("Invalid response time.")
         if cls.objects.filter(test=test, turn=turn).exists():
-            raise ValidationError("This turn was already answered.")
- 
+            raise ValidationError("This turn has already been answered.")
+
         try:
             response_time_ms = int(round(float(response_time_ms)))
         except (TypeError, ValueError):
-            raise ValidationError(
-                "Response time must be a number."
-            )
+            raise ValidationError("Response time must be a number.")
 
         if response_time_ms < 0:
-            raise ValidationError(
-                "Response time cannot be negative."
-            )
+            raise ValidationError("Response time cannot be negative.")
 
         with transaction.atomic():
             response = cls(

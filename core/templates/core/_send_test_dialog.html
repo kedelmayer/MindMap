@@ -1,0 +1,115 @@
+<dialog id="link-dialog">
+  <form id="link-form" method="post">
+    {% csrf_token %}
+    <h2 id="dialog-title">Send test</h2>
+
+    <label for="valid_days">Link expires after</label>
+    <select name="valid_days" id="valid_days">
+      {% for days in expiry_choices %}
+        <option value="{{ days }}" {% if days == default_days %}selected{% endif %}>
+          {{ days }} day{{ days|pluralize }}
+        </option>
+      {% endfor %}
+    </select>
+
+    <label for="email">Email the link (optional)</label>
+    <input type="email" name="email" id="email" autocomplete="off">
+
+    <p id="link-error" role="alert" hidden></p>
+
+    <div id="link-result" hidden>
+      <p id="link-status"></p>
+      <input type="text" id="link-output" readonly>
+      <button type="button" id="copy-link" class="btn">Copy link</button>
+    </div>
+
+    <div>
+      <button type="submit" id="generate-link" class="btn">Generate link</button>
+      <button type="button" id="close-link-dialog" class="whitebutton">Close</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const dialog = document.getElementById("link-dialog");
+  const form = document.getElementById("link-form");
+  const title = document.getElementById("dialog-title");
+  const errorBox = document.getElementById("link-error");
+  const result = document.getElementById("link-result");
+  const status = document.getElementById("link-status");
+  const output = document.getElementById("link-output");
+  const copyBtn = document.getElementById("copy-link");
+  const generateBtn = document.getElementById("generate-link");
+
+  function resetDialog() {
+    errorBox.hidden = true;
+    result.hidden = true;
+    output.value = "";
+    form.email.value = "";
+    generateBtn.disabled = false;
+  }
+
+  document.querySelectorAll(".send-test-btn").forEach((button) => {
+    button.addEventListener("click", () => {
+      resetDialog();
+      form.dataset.url = button.dataset.url;
+      title.textContent = "Send test to " + button.dataset.patient;
+      dialog.showModal();
+    });
+  });
+
+  document.getElementById("close-link-dialog").addEventListener("click", () => {
+    dialog.close();
+    if (!result.hidden) location.reload();   // refresh the test table
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    errorBox.hidden = true;
+    generateBtn.disabled = true;
+
+    try {
+      const response = await fetch(form.dataset.url, {
+        method: "POST",
+        body: new FormData(form),   // includes the CSRF token
+      });
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Could not create the link.");
+      }
+
+      output.value = data.link;
+      const expires = new Date(data.expires_at).toLocaleDateString();
+      const wantedEmail = form.email.value.trim() !== "";
+
+      if (!wantedEmail) {
+        status.textContent = "Link created. Expires " + expires + ".";
+      } else if (data.emailed) {
+        status.textContent = "Link emailed. Expires " + expires + ".";
+      } else {
+        status.textContent =
+          "Link created, but the email could not be sent. Expires " + expires + ".";
+      }
+      result.hidden = false;
+      // Button stays disabled so one click doesn't create two tests.
+    } catch (error) {
+      errorBox.textContent = error.message;
+      errorBox.hidden = false;
+      generateBtn.disabled = false;
+    }
+  });
+
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(output.value);
+    } catch {
+      output.select();
+      document.execCommand("copy");
+    }
+    copyBtn.textContent = "Copied!";
+    setTimeout(() => (copyBtn.textContent = "Copy link"), 1500);
+  });
+});
+</script>

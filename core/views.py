@@ -1,20 +1,19 @@
-import json
 import csv
+import json
+from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
-from django.conf import settings, Http404, HttpResponse
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from functools import wraps
 from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
-from .models import Provider, Route, PatientResponse, Test
+from .models import PatientResponse, Provider, Route, Test
 from .route_finishes import get_route_finish
 
 
@@ -449,6 +448,8 @@ def patient_profile(request, patient_id):
         "patient": patient,
         "average_accuracy": patient.get_average_accuracy(),
         "average_latency_ms": patient.get_average_latency(),
+        "expiry_choices": settings.TEST_LINK_EXPIRY_CHOICES,
+        "default_days": settings.TEST_LINK_VALID_DAYS,
         "test_rows": [
             {
                 "test_id": t.test_id,
