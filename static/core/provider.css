@@ -37,6 +37,37 @@ body {
     font: normal 16px 'Monserrat', sans-serif;
 }
 
+ .back-nav {
+    display: grid;
+    grid-template-columns: 33% 33% 33%;
+    grid-template-rows: 36px;
+    width: 95vw;
+    margin: 14px auto;
+    padding: 0 20px;
+    gap: 16px;
+    align-items: center;
+
+}
+
+.back {
+    color: #1e3a8a;
+    background-color: #ffffff;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    padding: 6px 16px;
+    width: fit-content;
+    font: inherit;
+    font-weight: normal;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.back:hover {
+    color: white;
+    background-color: #1e3a8a;
+
+}
+
 .profile-grid {
     display: grid;
     grid-template-columns: auto 220px;
@@ -53,6 +84,21 @@ body {
     border-radius: 8px;
     text-align: left; 
     padding: 8px 50px;
+}
+
+.review-grid {
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    grid-template-rows: 48px;
+    width: 95vw;
+    margin: 24px auto;
+    padding: 0 20px;
+    gap: 16px;
+    border-radius: 8px;
+    font: normal 22px 'Monserrat', sans-serif;
+    color: #3d3d3d;
+    background-color: #e7f2ff;
+    align-items: center;
 }
 
 .test-link button {
@@ -234,7 +280,7 @@ button:hover,
 }
 
 .provider-nav .brand {
-    font: 24px Orbitron, sans-serif;
+    font: 28px Orbitron, sans-serif;
     font-size: 24px;
     text-decoration: none;
     color: #6e6e6e;
