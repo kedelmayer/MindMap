@@ -1,6 +1,7 @@
 import uuid
 import random
 import secrets
+import math
 
 from django.db import IntegrityError, models, transaction
 from django.db.models import Avg
@@ -13,8 +14,9 @@ from django.db import models, transaction
 from django.utils import timezone
 from django.urls import reverse
 from datetime import timedelta
-
+from statistics import mean, stdev
 from django.conf import settings
+from . import outliers
 
 class Patient(models.Model):
     """Anonymous patient record owned by one provider."""
@@ -59,6 +61,22 @@ class Patient(models.Model):
         ).aggregate(average=models.Avg("response_time_ms"))
 
         return round(result["average"] or 0, 2)
+
+    def get_outliers(self):
+        responses = list(
+            PatientResponse.objects.filter(
+                test__patient=self,
+                test__status=Test.COMPLETED,
+            ).select_related("turn")
+        )
+        orient = dict(Turn.ORIENTATIONS)
+        types = dict(Turn.TURN_TYPES)
+
+        dimensions = {
+            "Orientation": lambda r: orient[r.car_orientation],
+            "Turn type": lambda r: types[r.turn.turn_type],
+        }
+        return outliers.find_cumulative_outliers(responses, dimensions)
 
     def get_summary(self):
         return {
@@ -257,41 +275,21 @@ class Test(models.Model):
                 r.correct_answer, r.selected_answer, r.is_correct,
                 r.response_time_ms, iso(r.timestamp),
             ]
-    
-    def get_struggle_orientation(self):
-        """Returns the car orientation the patient struggled with the most."""
-        stats = {}
-        for r in self.responses.all():
-            s = stats.setdefault(r.car_orientation, {"total": 0, "incorrect": 0, "time": 0})
-            s["total"] += 1
-            s["time"] += r.response_time_ms
-            if not r.is_correct:
-                s["incorrect"] += 1
 
-        if not stats:
-            return None
+    def get_outliers(self):
+        responses = list(self.responses.select_related("turn"))
+        orient = dict(Turn.ORIENTATIONS)
+        types = dict(Turn.TURN_TYPES)
+        sides = dict(Turn.DIRECTIONS)
+        thirds = ("first third", "middle third", "last third")
 
-        labels = dict(Turn.ORIENTATIONS)
-        rows = [
-            {
-                "orientation": orientation,
-                "label": labels.get(orientation, orientation),
-                "total": s["total"],
-                "incorrect": s["incorrect"],
-                "avg_latency_ms": round(s["time"] / s["total"], 2),
-            }
-            for orientation, s in stats.items()
+        dimensions = [
+            ("Orientation", lambda r, i, n: orient[r.car_orientation]),
+            ("Turn type", lambda r, i, n: types[r.turn.turn_type]),
+            ("Correct answer", lambda r, i, n: sides[r.correct_answer]),
+            ("Position in test", lambda r, i, n: thirds[min(i * 3 // n, 2)]),
         ]
-
-        rows.sort(
-            key=lambda row: (row["incorrect"], row["avg_latency_ms"]),
-            reverse=True,
-        )
-        top = rows[0]
-        top["decided_by_latency"] = any(
-            row["incorrect"] == top["incorrect"] for row in rows[1:]
-        )
-        return top
+        return outliers.find_outliers(responses, dimensions)
 
 class Turn(models.Model):
     """One decision point on a route."""

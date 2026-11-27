@@ -16,6 +16,17 @@
     </div>
     {% endif %}
 
+    {% if outliers %}
+    <div class="banner">
+        <strong>Recurring pattern across this patient's tests</strong>
+        <ul style="text-align: left;">
+            {% for finding in outliers %}
+                <li>{{ finding.description }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
     {% if test_rows %}
     <a class="test-head">Previous Test Results</a>
     <div class="centerTable">

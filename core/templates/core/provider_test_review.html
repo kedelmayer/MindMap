@@ -24,28 +24,6 @@
     {% else %}
         <p>This test is not complete. Any responses below are partial results.</p>
     {% endif %}
-    
-    {% if struggle %}
-        <div class="banner">
-            <strong>Most difficult orientation:</strong>
-            {{ struggle.label }}
-            <br>
-            {% if struggle.incorrect %}
-                {{ struggle.incorrect }} incorrect out of
-                {{ struggle.total }} turn{{ struggle.total|pluralize }}
-                facing this direction.
-                {% if struggle.decided_by_latency %}
-                    Tied with other orientations on errors; this one had the
-                    longest average response time
-                    ({{ struggle.avg_latency_ms|floatformat:0 }} ms).
-                {% endif %}
-            {% else %}
-                No incorrect answers. This orientation had the longest
-                average response time
-                ({{ struggle.avg_latency_ms|floatformat:0 }} ms).
-            {% endif %}
-        </div>
-    {% endif %}
 
     <h2>Test Map</h2>
 

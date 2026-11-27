@@ -449,6 +449,7 @@ def patient_profile(request, patient_id):
         "patient": patient,
         "average_accuracy": patient.get_average_accuracy(),
         "average_latency_ms": patient.get_average_latency(),
+        "outliers": patient.get_outliers(),
         "test_rows": [
             {
                 "test_id": t.test_id,
@@ -517,7 +518,6 @@ def provider_test_review(request, test_id):
                 test.calculate_average_latency()
                 if completed else None
             ),
-            "struggle": test.get_struggle_orientation(),
         },
     )
 @provider_required
