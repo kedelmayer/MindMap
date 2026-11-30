@@ -6,9 +6,11 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -448,8 +450,7 @@ def patient_profile(request, patient_id):
         "patient": patient,
         "average_accuracy": patient.get_average_accuracy(),
         "average_latency_ms": patient.get_average_latency(),
-        "expiry_choices": settings.TEST_LINK_EXPIRY_CHOICES,
-        "default_days": settings.TEST_LINK_VALID_DAYS,
+        "outliers": patient.get_outliers(),
         "test_rows": [
             {
                 "test_id": t.test_id,

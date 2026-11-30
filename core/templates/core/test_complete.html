@@ -41,6 +41,10 @@
     </div>
 </section>
 <script>
+    if (window.opener && !window.opener.closed)
+    {
+        window.opener.location.replace("{% url 'core:start_test' test.access_token %}");
+    }
     window.close();
 </script>
 {% endblock %}

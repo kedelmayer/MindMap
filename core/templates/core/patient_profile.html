@@ -3,6 +3,10 @@
 {% block provider_content %}
 {% include "core/_send_test_dialog.html" %}
 <section class="card">
+    <div class="back-nav">
+    <a href="{% url 'core:provider_dashboard' %}" class="back">Return to Dashboard</a>
+    <h2>Previous Test Results</h2>
+    </div>
     <div class="profile-grid">
     <a class="patient-head">Patient ID: <strong>{{ patient.patient_id }}</strong></a>
     <div class="test-link">
@@ -20,8 +24,18 @@
     </div>
     {% endif %}
 
+    {% if outliers %}
+    <div class="banner">
+        <strong>Recurring pattern across this patient's tests</strong>
+        <ul style="text-align: left;">
+            {% for finding in outliers %}
+                <li>{{ finding.description }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
     {% if test_rows %}
-    <a class="test-head">Previous Test Results</a>
     <div class="centerTable">
         <table style="margin-left:auto;margin-right:auto;">
             <thead>

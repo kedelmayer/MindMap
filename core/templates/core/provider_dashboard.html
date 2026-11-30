@@ -2,18 +2,19 @@
 {% block title %}Mindmap - Dashboard{% endblock %}
 {% block provider_content %}
 <section class="card">
-    <h1>{{ provider.display_name }}</h1>
-
+    <div class="dashboard-head-grid">
+        <a class="dashboard-head">Hi, {{ provider.display_name }}</a>
+        <form method="post" action="{% url 'core:provider_create_patient' %}" class="add-patient">
+        {% csrf_token %}
+        <button type="submit" class="btn">+ Add patient</button>
+    </form>
+    </form>
+    </div>
     {% if unread_count %}
     <div class="banner">
         You have {{ unread_count }} unread test result{{ unread_count|pluralize }}.
     </div>
     {% endif %}
-
-    <form method="post" action="{% url 'core:provider_create_patient' %}" class="bluebutton">
-        {% csrf_token %}
-        <button type="submit" class="btn">+ Add patient</button>
-    </form>
 
     <form method="get" class = "patient-search">
         <input
@@ -28,16 +29,21 @@
             <a href = "{% url 'core:provider_dashboard' %}" class="whitebutton">Clear Search</a>
         {% endif %}
     </form>
+    </div>
     
     {% if patients %}
     <div class="patient-grid">
         {% for patient in patients %}
             <div class = "patient-card">
-                <h3><a href="{% url 'core:patient_profile' patient.patient_id %}" class="btn">{{ patient.patient_id }}</a></h3>
-                <p>Tests: {{ patient.test_count }}</p>
-                <p>{% if patient.unread_count %}<span class="badge">{{ patient.unread_count }} unread result{{ patient.unread_count|pluralize }} </span>{% else %}<i>No unread results</i>{% endif %}</p>
+                <a class="fill-div" href="{% url 'core:patient_profile' patient.patient_id %}"><strong>{{ patient.patient_id }}</strong><br><br>
+                Tests: {{ patient.test_count }}<br>
+                {% if patient.unread_count %}<span class="badge">{{ patient.unread_count }} unread result{{ patient.unread_count|pluralize }} </span>{% else %}<i>No unread results</i>{% endif %}<br>
+                </a>
             </div>
         {% endfor %}
+    </div>
+    <div id="my-div">
+        <a href="{% url 'core:home' %}" class="fill-div"></a>
     </div>
 
     {% else %}

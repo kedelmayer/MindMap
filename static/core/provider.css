@@ -33,8 +33,87 @@
   src: url('fonts/montserrat-medium-italic.ttf') format('truetype');
 }
 
+@font-face {
+  font-family: Nunito;
+  font-style: normal;
+  font-weight: normal;
+  src: url('fonts/nunito-regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: Nunito;
+  font-style: normal;
+  font-weight: bold;
+  src: url('fonts/nunito-semibold.ttf') format('truetype');
+}
+
 body {
     font: normal 16px 'Monserrat', sans-serif;
+}
+
+.dashboard-head-grid {
+    display: grid;
+    grid-template-columns: 14fr 1fr;
+    width: 95vw;
+    margin: 0px auto;
+    padding: 0px 20px;
+    align-items: top;
+}
+
+.dashboard-head {
+    font: normal 70px 'Nunito', sans-serif;
+    color: #424242;
+    border-radius: 8px;
+    text-align: left;
+    width: 100%; 
+}
+
+.add-patient button {
+    padding: 6px 26px;
+    height: 44px;
+    background-color: #1e3a8a;
+    color: white;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    font: inherit;
+    align-self: right
+}
+
+.add-patient button:hover {
+    color: #1e3a8a;
+    background-color: #ffffff;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    font-weight: normal;
+}
+
+.back-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: 36px;
+    width: 95vw;
+    margin: 14px auto;
+    padding: 0 20px;
+    gap: 16px;
+    align-items: center;
+}
+
+.back {
+    color: #1e3a8a;
+    background-color: #ffffff;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    padding: 6px 16px;
+    width: fit-content;
+    font: inherit;
+    font-weight: normal;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.back:hover {
+    color: white;
+    background-color: #1e3a8a;
 }
 
 .profile-grid {
@@ -48,11 +127,59 @@ body {
 
 .patient-head {
     font: normal 26px 'Monserrat', sans-serif;
-    color: #3d3d3d;
+    color: #000000;
     background-color: #e7f2ff;
     border-radius: 8px;
     text-align: left; 
     padding: 8px 50px;
+}
+
+.review-head {
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    grid-template-rows: 48px;
+    width: 95vw;
+    margin: 24px auto;
+    padding: 0 20px;
+    gap: 16px;
+    border-radius: 8px;
+    font: normal 20px 'Monserrat', sans-serif;
+    color: #000000;
+    background-color: #e7f2ff;
+    align-items: center;
+}
+
+.review-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 95vw;
+    margin: 0px auto;
+    padding: 0 20px;
+    gap: 16px;
+    align-items: center;
+}
+
+.table-grid {
+    display: grid;
+    grid-template-rows: 1fr 3fr 1fr 3fr;
+    height: 700px;
+    gap: 16px;
+    align-items: center;
+}
+
+.table-container {
+    max-height: 300px;
+    overflow-y: auto;
+    width: 100%;
+    border: 1px solid #b1b1b1;
+    border-radius: 6px;
+    box-shadow: 0 8px 16px 0 rgba(0,0,0,0.05);
+}
+
+.table-head {
+    font: normal 22px 'Monserrat', sans-serif;
+    border-radius: 8px;
+    text-align: left; 
 }
 
 .test-link button {
@@ -81,9 +208,10 @@ body {
 .patient-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    width: 95vw;
     gap: 16px;
-    margin: 24px auto;
-    padding: 0 20px;
+    margin: 10px auto;
+    padding: 10px 20px;
 }
 
 .patient-card {
@@ -97,7 +225,7 @@ body {
 }
 
 .patient-card:hover {
-  box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
+    box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
 }
 
 .patient-card .badge {
@@ -106,8 +234,18 @@ body {
     color: #1e40af;
     padding: 4px 10px;
     border-radius: 12px;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: bold;
+}
+
+a.fill-div {
+    display: block;
+    height: 100%;
+    width: 100%;
+    padding: 15px;
+    text-decoration: none;
+    font: normal 18px 'Monserrat', sans-serif;
+    color: #38383a;
 }
 
 .messages {
@@ -139,29 +277,34 @@ body {
 }
 
 .banner {
-    max-width: 1060px;
+    width: 95vw;
     margin: 16px auto;
-    padding: 12px 16px;
+    padding: 10px 16px;
     background-color: #dbeafe;
-    color: #1e40af;
-    border: 1px solid #93c5fd;
+    color: #38509e;
     border-radius: 8px;
+    font: normal 18px 'Monserrat', sans-serif;
 }
 
 .patient-search {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 14fr 1fr;
+    width: 95vw;
     align-items: center;
-    justify-content: center;
+    justify-content: left;
     gap: 10px;
-    margin: 20px 0;
+    margin: 10px auto;
+    padding: 20px 20px 0px 20px;
+    border-top: 2px solid #dfdfdf;
 }
 
 .patient-search input {
     padding: 10px;
-    border: 1px solid #aaaaaa;
+    border: 1px solid #d6d6d6;
     border-radius: 6px;
     font: inherit;
+    width: 100%;
+    box-shadow: 0 2px 4px 0 rgba(0,0,0,0.05);
 }
 
 .patient-search button,
@@ -217,7 +360,7 @@ button:hover,
     align-items: center;
     flex-wrap: wrap;
     gap: 16px;
-    padding: 16px 24px;
+    padding: 16px 30px;
     border-bottom: 1px solid #dddddd;
     margin-bottom: 24px;
 }
@@ -234,7 +377,7 @@ button:hover,
 }
 
 .provider-nav .brand {
-    font: 24px Orbitron, sans-serif;
+    font: 28px Orbitron, sans-serif;
     font-size: 24px;
     text-decoration: none;
     color: #6e6e6e;
@@ -245,6 +388,7 @@ button:hover,
 }
 
 th, td {
+    position: sticky;
     padding: 10px;
     text-align: center;
     border-top: 1px solid #ddd;

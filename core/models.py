@@ -1,6 +1,7 @@
 import uuid
 import random
 import secrets
+import math
 
 from django.db import models, transaction
 from django.db.models import Avg
@@ -12,8 +13,9 @@ from django.core.mail import send_mail
 from django.utils import timezone
 from django.urls import reverse
 from datetime import timedelta
-
+from statistics import mean, stdev
 from django.conf import settings
+from . import outliers
 
 class Patient(models.Model):
     """Anonymous patient record owned by one provider."""
@@ -58,6 +60,22 @@ class Patient(models.Model):
         ).aggregate(average=models.Avg("response_time_ms"))
 
         return round(result["average"] or 0, 2)
+
+    def get_outliers(self):
+        responses = list(
+            PatientResponse.objects.filter(
+                test__patient=self,
+                test__status=Test.COMPLETED,
+            ).select_related("turn")
+        )
+        orient = dict(Turn.ORIENTATIONS)
+        types = dict(Turn.TURN_TYPES)
+
+        dimensions = {
+            "Orientation": lambda r: orient[r.car_orientation],
+            "Turn type": lambda r: types[r.turn.turn_type],
+        }
+        return outliers.find_cumulative_outliers(responses, dimensions)
 
     def get_summary(self):
         return {
@@ -257,6 +275,20 @@ class Test(models.Model):
                 r.response_time_ms, iso(r.timestamp),
             ]
 
+    def get_outliers(self):
+        responses = list(self.responses.select_related("turn"))
+        orient = dict(Turn.ORIENTATIONS)
+        types = dict(Turn.TURN_TYPES)
+        sides = dict(Turn.DIRECTIONS)
+        thirds = ("first third", "middle third", "last third")
+
+        dimensions = [
+            ("Orientation", lambda r, i, n: orient[r.car_orientation]),
+            ("Turn type", lambda r, i, n: types[r.turn.turn_type]),
+            ("Correct answer", lambda r, i, n: sides[r.correct_answer]),
+            ("Position in test", lambda r, i, n: thirds[min(i * 3 // n, 2)]),
+        ]
+        return outliers.find_outliers(responses, dimensions)
 
 class Turn(models.Model):
     """One decision point on a route."""

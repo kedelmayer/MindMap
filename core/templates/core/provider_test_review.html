@@ -5,29 +5,81 @@
 
 {% block provider_content %}
 <section>
-    <h1>Test Review</h1>
+    <div class="back-nav">
+    <a href="{% url 'core:patient_profile' patient.patient_id %}" class="back">Return to Patient Profile</a>
+    <h2>Detailed Test Results</h2>
+    </div>
+    <div class="review-head">
+    <a><strong>Patient ID:</strong> {{ patient.patient_id }}</a>
+    <a><strong>Test Date: </strong>{{ test.date_taken|date:"m/d/Y H:i"|default:"Not started" }}</a>
+    <a><strong>Accuracy: </strong> {{ accuracy|floatformat:2 }}%</a>
+    <a><strong>Average Response Time: </strong>{{ average_latency|floatformat:2 }} ms</a>
+    </div>
 
-    <p><strong>Patient ID:</strong> {{ patient.patient_id }}</p>
-    <p><strong>Test ID:</strong> {{ test.test_id }}</p>
-    <p><strong>Status:</strong> {{ test.get_status_display }}</p>
-    <p>
-        <strong>Test Date:</strong>
-        {{ test.date_taken|date:"m/d/Y H:i"|default:"Not started" }}
-    </p>
-
-    {% if completed %}
-        <p><strong>Accuracy:</strong> {{ accuracy|floatformat:2 }}%</p>
-        <p>
-            <strong>Average Response Time:</strong>
-            {{ average_latency|floatformat:2 }} ms
-        </p>
-    {% else %}
-        <p>This test is not complete. Any responses below are partial results.</p>
+    {% if struggle %}
+        <div class="banner">
+            <strong>Most difficult orientation:</strong>
+            {{ struggle.label }}
+            <br>
+            {% if struggle.incorrect %}
+                {{ struggle.incorrect }} incorrect out of
+                {{ struggle.total }} turn{{ struggle.total|pluralize }}
+                facing this direction.
+                {% if struggle.decided_by_latency %}
+                    Tied with other orientations on errors; this one had the
+                    longest average response time
+                    ({{ struggle.avg_latency_ms|floatformat:0 }} ms).
+                {% endif %}
+            {% else %}
+                No incorrect answers. This orientation had the longest average 
+                response time of {{ struggle.avg_latency_ms|floatformat:0 }} ms.
+            {% endif %}
+        </div>
     {% endif %}
 
-    <h2>Test Map</h2>
-
-    {% if route.map_image %}
+  <div class="review-grid">
+    <div class="table-grid">
+        <a class="table-head">Turn Responses</a>
+        <div style="overflow-y: auto;" class="table-container">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr>
+                    <th scope="col">Turn</th>
+                    <th scope="col">Patient Answer</th>
+                    <th scope="col">Correct Answer</th>
+                    <th scope="col">Result</th>
+                    <th scope="col">Response Time</th>
+                    <th scope="col">Orientation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for response in responses %}
+                    <tr>
+                        <td>{{ response.turn.sequence_number }}</td>
+                        <td>{{ response.selected_answer }}</td>
+                        <td>{{ response.correct_answer }}</td>
+                        <td>
+                            {% if response.is_correct %}
+                                Correct
+                            {% else %}
+                                Incorrect
+                            {% endif %}
+                        </td>
+                        <td>{{ response.response_time_ms }} ms</td>
+                        <td>{{ response.car_orientation }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">No answers have been recorded yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+        <a class="table-head">Average Metrics by Turn Type</a>
+        <a class="table-container">By Turn Type</a>
+    </div>
+        {% if route.map_image %}
     <div
         id="review-map"
         class="review-map"
@@ -59,53 +111,7 @@
     {% else %}
         <p>No map is available for this test.</p>
     {% endif %}
-
-    <h2>Turn Results</h2>
-
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse;">
-            <thead>
-                <tr>
-                    <th scope="col">Turn</th>
-                    <th scope="col">Patient Answer</th>
-                    <th scope="col">Correct Answer</th>
-                    <th scope="col">Result</th>
-                    <th scope="col">Response Time</th>
-                    <th scope="col">Orientation</th>
-                    <th scope="col">Timestamp</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for response in responses %}
-                    <tr>
-                        <td>{{ response.turn.sequence_number }}</td>
-                        <td>{{ response.selected_answer }}</td>
-                        <td>{{ response.correct_answer }}</td>
-                        <td>
-                            {% if response.is_correct %}
-                                Correct
-                            {% else %}
-                                Incorrect
-                            {% endif %}
-                        </td>
-                        <td>{{ response.response_time_ms }} ms</td>
-                        <td>{{ response.car_orientation }}</td>
-                        <td>{{ response.timestamp|date:"m/d/Y H:i:s" }}</td>
-                    </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="7">No answers have been recorded yet.</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    <p>
-        <a href="{% url 'core:provider_dashboard' %}">
-            Back to Dashboard
-        </a>
-    </p>
+  </div>
 </section>
 <script src="{% static 'core/test_review.js' %}" defer></script>
 {% endblock %}
