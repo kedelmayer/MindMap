@@ -1,6 +1,8 @@
-import json
 import csv
+import json
+from functools import wraps
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
@@ -12,9 +14,8 @@ from django.http import Http404, JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from functools import wraps
 from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
-from .models import Provider, Route, PatientResponse, Test
+from .models import PatientResponse, Provider, Route, Test
 from .route_finishes import get_route_finish
 
 

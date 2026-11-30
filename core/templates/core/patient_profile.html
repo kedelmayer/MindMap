@@ -1,6 +1,7 @@
 {% extends "core/provider_base.html" %}
 {% block title %}MindMap - Patient Profile{% endblock %}
 {% block provider_content %}
+{% include "core/_send_test_dialog.html" %}
 <section class="card">
     <div class="back-nav">
     <a href="{% url 'core:provider_dashboard' %}" class="back">Return to Dashboard</a>
@@ -8,10 +9,13 @@
     </div>
     <div class="profile-grid">
     <a class="patient-head">Patient ID: <strong>{{ patient.patient_id }}</strong></a>
-    <form method="post" action="{% url 'core:provider_send_test' patient.patient_id %}" class="test-link">
-        {% csrf_token %}
-        <button type="submit" class="btn">Generate Test Link</button>
-    </form>
+    <div class="test-link">
+        <button type="button" class="btn send-test-btn"
+                data-patient="{{ patient.patient_id }}"
+                data-url="{% url 'core:create_test_link' patient.patient_id %}">
+            Generate Test Link
+        </button>
+    </div>
     </div>
 
     {% if unread_count %}
