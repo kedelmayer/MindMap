@@ -451,6 +451,8 @@ def patient_profile(request, patient_id):
         "average_accuracy": patient.get_average_accuracy(),
         "average_latency_ms": patient.get_average_latency(),
         "outliers": patient.get_outliers(),
+        "expiry_choices": settings.TEST_LINK_EXPIRY_CHOICES,
+        "default_days": settings.TEST_LINK_VALID_DAYS,
         "test_rows": [
             {
                 "test_id": t.test_id,
