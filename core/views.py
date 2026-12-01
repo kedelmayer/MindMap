@@ -436,7 +436,17 @@ def provider_settings(request):
 def provider_create_patient(request):
     patient = request.provider.create_patient()
     return redirect("core:provider_dashboard")
- 
+
+@provider_required
+@require_POST
+def provider_remove_patient(request, patient_id):
+    patient = request.provider.get_patient(patient_id)
+
+    if patient:
+        patient.delete()
+
+    return redirect("core:provider_dashboard")
+  
  
 @provider_required
 def patient_profile(request, patient_id):
