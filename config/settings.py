@@ -148,15 +148,3 @@ DEFAULT_FROM_EMAIL = ""
 
 TEST_LINK_VALID_DAYS = 7
 TEST_LINK_EXPIRY_CHOICES = (1, 3, 7, 14, 30)
-
-
-# Development-only email configuration
-if DEBUG:
-    MAILERS = {
-        "default": {
-            "BACKEND": "django.core.mail.backends.console.EmailBackend",
-        },
-    }
-
-    DEFAULT_FROM_EMAIL = "MindMap <noreply@example.com>"
-

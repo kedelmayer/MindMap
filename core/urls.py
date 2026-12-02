@@ -37,5 +37,5 @@ urlpatterns = [
     views.PasswordResetConfirmView.as_view(template_name="core/password_reset_confirm.html", success_url=reverse_lazy("core:password_reset_complete"),), name="password_reset_confirm",),
     path("provider/reset/complete/", views.PasswordResetCompleteView.as_view(template_name="core/password_reset_complete.html",), name="password_reset_complete"),
 
-
+    
     ]

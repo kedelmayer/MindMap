@@ -1,0 +1,85 @@
+.homepage {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 24px clamp(20px, 4vw, 80px);
+    color: #1e293b;
+    font-size: 18px;
+    line-height: 1.6;
+    text-align: left;
+}
+
+.homepage *,
+.homepage *::before,
+.homepage *::after {
+    box-sizing: inherit;
+}
+
+.homepage section {
+    margin: 0 0 32px;
+}
+
+.homepage h1,
+.homepage h2,
+.homepage p {
+    margin-top: 0;
+}
+
+.homepage .topnav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding-bottom: 20px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.homepage .topnav a {
+    color: #1e40af;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 8px 0;
+}
+
+.homepage .topnav a:first-child {
+    margin-right: auto;
+}
+
+.homepage .topnav a:hover {
+    text-decoration: underline;
+}
+
+.homepage .landing {
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 16px;
+    padding: clamp(24px, 5vw, 64px);
+}
+
+.homepage .landing h1 {
+    max-width: 850px;
+    font-size: clamp(32px, 4vw, 56px);
+    line-height: 1.15;
+    margin-bottom: 24px;
+}
+
+.homepage .landing p {
+    max-width: none;
+    font-size: 20px;
+    color: #475569;
+    margin-bottom: 28px;
+}
+
+.homepage .landing .btn {
+    display: inline-block;
+    padding: 12px 24px;
+    background-color: #1e40af;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.homepage .landing .btn:hover {
+    background-color: #1e3a8a;
+}

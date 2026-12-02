@@ -1,0 +1,59 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/test.css' %}">
+{% endblock %}
+
+{% block title %}MindMap{% endblock %}
+
+{% block content %}
+<section class="card landing">
+    <a class="brand">Mind<strong><span class="blue">Map</span></strong></a><br>
+    <a class="test-label">Practice Test</a>
+
+    <p class="lead" id="spoken-instructions">
+        Follow the car and choose <strong>LEFT</strong> or <strong>RIGHT</strong> at each intersection
+        from the car's perspective to stay on the route.<br>
+        If you choose the <strong>wrong</strong> direction, the car will not move
+        and you will be asked to try again.<br>
+        If you choose the <strong>correct</strong> direction, the car will move
+        to the next intersection.</p>    
+    <p class="end-pr">
+        After you complete the practice test, you will be able
+        to start the real test.
+    </p>
+
+    <div class="instruction-audio">
+        <button type="button" id="listen-instructions" class="button">
+            Listen to Instructions
+        </button>
+        <button type="button" id="stop-instructions" class="button" disabled>
+            Stop Audio
+        </button>
+    </div>
+    <p id="audio-status" role="status" aria-live="polite"></p>
+
+    <a
+        id="start-practice"
+        class="button"
+        href="{% url 'core:start_practice' %}"
+        data-stop-instructions
+    >
+        Start Practice Test
+    </a>
+
+    <p class="note"><i>No patient personal information is collected.</i></p>
+    <p class="note"><i>Your responses will not be recorded.</i></p>
+</section>
+
+<script src="{% static 'core/instructions_audio.js' %}"></script>
+
+<script>
+    const startPractice = document.getElementById("start-practice");
+
+    startPractice.addEventListener("click", function (event) {
+        event.preventDefault();
+        window.open(startPractice.href, "assessmentWindow");
+    });
+</script>
+{% endblock %}

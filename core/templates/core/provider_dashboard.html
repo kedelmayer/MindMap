@@ -1,0 +1,72 @@
+{% extends "core/provider_base.html" %}
+{% block title %}Mindmap - Dashboard{% endblock %}
+{% block provider_content %}
+<section class="card">
+    <div class="dashboard-head-grid">
+        <a class="dashboard-head">Hi, {{ provider.display_name }}</a>
+        <form method="post" action="{% url 'core:provider_create_patient' %}" class="add-patient">
+            {% csrf_token %}
+            <button type="submit" class="btn">+ Add patient</button>
+        </form>
+    </div>
+
+    {% if unread_count %}
+    <div class="banner">
+        You have {{ unread_count }} unread test result{{ unread_count|pluralize }}.
+    </div>
+    {% endif %}
+
+    <form method="get" class="patient-search">
+        <input
+            type="search"
+            id="patient-search"
+            name="q"
+            value="{{ query }}"
+            placeholder="Search for Patient ID"
+        >
+        <button type="submit">Search</button>
+        {% if query %}
+            <a href="{% url 'core:provider_dashboard' %}" class="whitebutton">Clear Search</a>
+        {% endif %}
+    </form>
+
+    {% if patients %}
+    <div class="patient-grid">
+        {% for patient in patients %}
+            <div class="patient-card">
+
+                <form method="POST"
+                      action="{% url 'core:provider_remove_patient' patient.patient_id %}"
+                      onsubmit="return confirm('Are you sure you want to remove this patient?');">
+                    {% csrf_token %}
+                    <button type="submit" class="remove-button">Remove</button>
+                </form>
+
+                <a class="fill-div" href="{% url 'core:patient_profile' patient.patient_id %}">
+                    <strong>{{ patient.patient_id }}</strong><br><br>
+                    Tests: {{ patient.test_count }}<br>
+                    {% if patient.unread_count %}
+                        <span class="badge">{{ patient.unread_count }} unread result{{ patient.unread_count|pluralize }}</span>
+                    {% else %}
+                        <i>No unread results</i>
+                    {% endif %}
+                    <br>
+                </a>
+
+            </div>
+        {% endfor %}
+    </div>
+
+    <div id="my-div">
+        <a href="{% url 'core:home' %}" class="fill-div"></a>
+    </div>
+
+    {% else %}
+        {% if query %}
+            <p class="note">No patients match your search</p>
+        {% else %}
+            <p class="note">No patients yet. Click &ldquo;Add patient&rdquo; to create an anonymous patient ID.</p>
+        {% endif %}
+    {% endif %}
+</section>
+{% endblock %}

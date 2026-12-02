@@ -1,0 +1,121 @@
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/test.css' %}">
+{% endblock %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>MindMap</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <a class="brand">Mind<strong><span class="blue">Map</span></strong></a><br>
+
+    <link
+        rel="stylesheet"
+        href="{% static 'core/style.css' %}"
+    >
+</head>
+
+<body>
+    <div class="test-page">
+
+        <header class="test-header">
+            <div class="progress">
+                Turn {{ turn_number }} of {{ total_turns }}
+            </div>
+        </header>
+
+        {% if error_message %}
+            <div class="error" role="alert">
+                {{ error_message }}
+            </div>
+        {% endif %}
+
+        <main>
+            <section class="instructions">
+                <p>
+                    Watch the car as it travels along the map.
+                    When it reaches an intersection, choose whether
+                    it should turn left or right.
+                </p>
+            </section>
+            <p id="transition-status"
+               role="status"
+               aria-live="polite"
+               aria-atomic="true">
+                Getting ready…
+            </p>
+            <noscript>JavaScript is required to take this test.</noscript>
+
+            <section
+                class="map-wrapper"
+                id="map"
+                data-route-id="{{ route.route_id }}"
+                data-turn-number="{{ turn_number }}"
+                data-is-practice="{{ is_practice|yesno:'true,false' }}"
+            >
+                <img
+                    src="{{ map_image }}"
+                    class="map-image"
+                    alt="Road map"
+                >
+                
+                <img
+                    src="{% static 'core/car.svg' %}"
+                    id="car"
+                    class="car"
+                    alt="Car"
+                >
+            </section>
+
+            <section class="question">
+                <form
+                    method="post"
+                    id="answer-form"
+                    data-answer-url="{% url 'core:submit_answer' test.test_id %}"
+                    data-complete-url="{% if is_practice %}{% url 'core:practice_complete' %}{% else %}{% url 'core:test_complete' test.test_id %}{% endif %}"
+                >
+                    {% csrf_token %}
+
+                    <input
+                        type="hidden"
+                        name="turn_id"
+                        id="turn_id"
+                        value="{{ current_turn.pk }}"
+                    >
+
+                    
+
+                    <div class="answer-buttons">
+                        <button
+                            type="button"
+                            class="answer-button"
+                            data-answer="LEFT"
+                            disabled
+                        >
+                            &larr; Left
+                        </button>
+
+                        <button
+                            type="button"
+                            class="answer-button"
+                            data-answer="RIGHT"
+                            disabled
+                        >
+                            Right &rarr;
+                        </button>
+                    </div>
+                    <div id="feedback" class="feedback" role="status"></div>
+                </form>
+            </section>
+        </main>
+
+    </div>
+
+    {{ route_data|json_script:"route-data" }}
+
+    <script src="{% static 'core/assessment.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'core/test.css' %}">
+</body>
+</html>

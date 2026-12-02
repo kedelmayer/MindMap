@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% block title %}MindMap{% endblock %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/test.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="card">
+    <a class="brand">Mind<strong><span class="blue">Map</span></strong></a><br>
+    <a class="test-label">Test Complete</a>
+
+    <div class="summary">
+        <div><span>Test ID: </span><strong>{{ test.test_id }}</strong></div>
+        <div><span>Patient ID: </span><strong>{{ test.patient.patient_id }}</strong></div>
+        <div><span>Accuracy: </span><strong>{{ accuracy }}%</strong></div>
+        <div><span>Average latency: </span><strong>{{ average_latency }} ms</strong></div>
+    </div>
+
+    <h2>Turn Results</h2>
+    <div class="table-wrap">
+    <table>
+        <thead><tr>
+            <th>Turn</th><th>Answer</th><th>Correct</th><th>Result</th>
+            <th>Latency</th><th>Orientation</th><th>Timestamp</th>
+        </tr></thead>
+        <tbody>
+        {% for response in responses %}
+        <tr>
+            <td>{{ response.turn.sequence_number }}</td>
+            <td>{{ response.selected_answer }}</td>
+            <td>{{ response.correct_answer }}</td>
+            <td>{% if response.is_correct %}<b class="yes">Correct</b>{% else %}<b class="no">Incorrect</b>{% endif %}</td>
+            <td>{{ response.response_time_ms }} ms</td>
+            <td>{{ response.get_car_orientation_display }}</td>
+            <td>{{ response.timestamp|date:"M j, Y g:i:s A" }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+<script>
+    if (window.opener && !window.opener.closed)
+    {
+        window.opener.location.replace("{% url 'core:start_test' test.access_token %}");
+    }
+    window.close();
+</script>
+{% endblock %}
