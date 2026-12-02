@@ -45,11 +45,11 @@
                     {% endif %}
                     <br>
                 <div class="patient-card-section">
-                <form method="POST" class="remove-button"
+                <form method="POST" 
                     action="{% url 'core:provider_remove_patient' patient.patient_id %}"
                     onsubmit="return confirm('Are you sure you want to remove this patient?');">
                     {% csrf_token %}
-                    <button type="submit" class="btn">Remove</button>
+                    <button type="submit" class="remove-button">Remove</button>
                 </form>
                 </div>
                 </a>
