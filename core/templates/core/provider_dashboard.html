@@ -35,13 +35,6 @@
         {% for patient in patients %}
             <div class="patient-card">
 
-                <form method="POST"
-                      action="{% url 'core:provider_remove_patient' patient.patient_id %}"
-                      onsubmit="return confirm('Are you sure you want to remove this patient?');">
-                    {% csrf_token %}
-                    <button type="submit" class="remove-button">Remove</button>
-                </form>
-
                 <a class="fill-div" href="{% url 'core:patient_profile' patient.patient_id %}">
                     <strong>{{ patient.patient_id }}</strong><br><br>
                     Tests: {{ patient.test_count }}<br>
@@ -51,8 +44,15 @@
                         <i>No unread results</i>
                     {% endif %}
                     <br>
+                <div class="patient-card-section">
+                <form method="POST" 
+                    action="{% url 'core:provider_remove_patient' patient.patient_id %}"
+                    onsubmit="return confirm('Are you sure you want to remove this patient?');">
+                    {% csrf_token %}
+                    <button type="submit" class="remove-button">Remove</button>
+                </form>
+                </div>
                 </a>
-
             </div>
         {% endfor %}
     </div>

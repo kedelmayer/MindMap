@@ -8,6 +8,11 @@
         {% include "core/_form_fields.html" %}
         <button type="submit" class="btn">Log In</button>
     </form>
+    <p class="note">
+    <a href="{% url 'core:password_reset' %}">
+        Forgot your password?
+    </a>
+    </p>
     <p class="note">New provider? <a href="{% url 'core:provider_signup' %}">Create an account</a></p>
     <p class="note">Didn't get a verification email? <a href="{% url 'core:provider_resend_verification' %}">Resend it</a></p>
 </section>
