@@ -10,6 +10,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.core import signing
 from django.utils import timezone
 from django.urls import reverse
 from datetime import timedelta
@@ -616,3 +617,105 @@ class Provider(models.Model):
             status=Test.COMPLETED,
             is_read=False
         )
+
+    email_verified = models.BooleanField(default=False)
+
+    VERIFY_SALT = "provider-email-verify"
+    VERIFY_MAX_AGE = 60 * 60 * 24 * 3  # 3 days
+
+    @staticmethod
+    def email_in_use(email):
+        return (
+            User.objects.filter(username__iexact=email)
+            .exclude(provider_profile__email_verified=False)
+            .exists()
+        )
+
+    @staticmethod
+    def _clear_unverified(email):
+        User.objects.filter(
+            username__iexact=email,
+            provider_profile__email_verified=False,
+        ).delete()
+
+    @classmethod
+    def create_provider(cls, email, password, display_name=""):
+        email = cls.normalize_email(email)
+
+        if not email:
+            raise ValidationError("An email address is required.")
+        if cls.email_in_use(email):
+            raise ValidationError("A user with this email already exists.")
+        if not password:
+            raise ValidationError("A password is required.")
+
+        validate_password(password)
+
+        with transaction.atomic():
+            cls._clear_unverified(email)
+            user = User.objects.create_user(
+                username=email, email=email, password=password,
+            )
+            provider_id = f"D-{uuid.uuid4().hex[:8].upper()}"
+            return cls.objects.create(
+                user=user,
+                provider_id=provider_id,
+                display_name=(display_name or "").strip() or provider_id,
+            )
+
+    def send_verification_email(self, request, new_email=None):
+        """Verify the current email (signup) or a new one (email change)."""
+        target = self.normalize_email(new_email) if new_email else self.user.email
+        token = signing.dumps(
+            {"provider": self.pk, "old": self.user.email, "new": target},
+            salt=self.VERIFY_SALT,
+        )
+        link = request.build_absolute_uri(
+            reverse("core:provider_verify_email", args=[token])
+        )
+        if settings.DEBUG:
+            print(f"\n[DEV] Verification link: {link}\n")
+        send_mail(
+            subject="Verify your MindMap email address",
+            message=(
+                "Please confirm this email address for your MindMap "
+                f"provider account:\n\n{link}\n\n"
+                "This link expires in 3 days. If you didn't request this, "
+                "you can ignore this email."
+            ),
+            from_email=None,  # uses DEFAULT_FROM_EMAIL
+            recipient_list=[target],
+        )
+
+    @classmethod
+    def verify_email(cls, token):
+        try:
+            data = signing.loads(
+                token, salt=cls.VERIFY_SALT, max_age=cls.VERIFY_MAX_AGE
+            )
+        except signing.BadSignature:  # includes SignatureExpired
+            raise ValidationError(
+                "This verification link is invalid or has expired."
+            )
+
+        provider = (
+            cls.objects.select_related("user").filter(pk=data["provider"]).first()
+        )
+
+        if provider is None or provider.user.email != data["old"]:
+            raise ValidationError("This verification link is no longer valid.")
+
+        new = data["new"]
+        with transaction.atomic():
+            if new != provider.user.email:
+                if cls.email_in_use(new):
+                    raise ValidationError(
+                        "That email address is already in use."
+                    )
+                cls._clear_unverified(new)
+                provider.user.username = new
+                provider.user.email = new
+                provider.user.save(update_fields=["username", "email"])
+            provider.email_verified = True
+            provider.save(update_fields=["email_verified"])
+        return provider

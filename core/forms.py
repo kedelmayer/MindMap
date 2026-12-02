@@ -13,8 +13,7 @@ class ProviderSignupForm(forms.Form):
  
     def clean_email(self):
         email = Provider.normalize_email(self.cleaned_data["email"])
-        from django.contrib.auth.models import User
-        if User.objects.filter(username__iexact=email).exists():
+        if Provider.email_in_use(email):
             raise ValidationError("An account with this email already exists.")
         return email
  
@@ -46,3 +45,31 @@ class ProviderLoginForm(forms.Form):
  
 class DisplayNameForm(forms.Form):
     display_name = forms.CharField(max_length=50)
+
+class EmailChangeForm(forms.Form):
+    new_email = forms.EmailField(label="New email")
+    password = forms.CharField(
+        widget=forms.PasswordInput, label="Current password"
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean_new_email(self):
+        email = Provider.normalize_email(self.cleaned_data["new_email"])
+        if email == self.user.email:
+            raise ValidationError("That is already your email address.")
+        if Provider.email_in_use(email):
+            raise ValidationError("An account with this email already exists.")
+        return email
+
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+        if not self.user.check_password(password):
+            raise ValidationError("Incorrect password.")
+        return password
+
+
+class ResendVerificationForm(forms.Form):
+    email = forms.EmailField()

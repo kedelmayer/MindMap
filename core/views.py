@@ -14,7 +14,7 @@ from django.http import Http404, JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
+from .forms import DisplayNameForm, EmailChangeForm, ProviderLoginForm, ProviderSignupForm, ResendVerificationForm
 from .models import PatientResponse, Provider, Route, Test
 from .route_finishes import get_route_finish
 
@@ -349,7 +349,7 @@ def provider_required(view):
     @login_required
     def wrapper(request, *args, **kwargs):
         provider = getattr(request.user, "provider_profile", None)
-        if provider is None:
+        if provider is None or not provider.email_verified:
             logout(request)
             return redirect("core:provider_login")
         request.provider = provider
@@ -364,16 +364,13 @@ def provider_signup(request):
     form = ProviderSignupForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         provider = form.save()
-        login(
-            request,
-            provider.user,
-            backend="django.contrib.auth.backends.ModelBackend",
-        )
         messages.success(
-            request, f"Welcome! Your provider ID is {provider.provider_id}."
+            request,
+            f"Account created! We sent a verification link to "
+            f"{provider.user.email}. Click it to activate your account.",
         )
-        return redirect("core:provider_dashboard")
- 
+        return redirect("core:provider_login")
+
     return render(request, "core/provider_signup.html", {"form": form})
  
  
@@ -387,12 +384,17 @@ def provider_login(request):
             password=form.cleaned_data["password"],
         )
         if provider is not None:
-            login(request, provider.user)
-            return redirect(
-                request.GET.get("next") or "core:provider_dashboard"
-            )
-        form.add_error(None, "Invalid email or password.")
- 
+            if not provider.email_verified:
+                form.add_error(
+                    None,
+                    "Please verify your email first. Check your inbox, or "
+                    "request a new link below.",
+                )
+            else:
+                login(request, provider.user)
+                return redirect(request.GET.get("next") or "core:provider_dashboard")
+        else:
+            form.add_error(None, "Invalid email or password.")
     return render(request, "core/provider_login.html", {"form": form})
  
  
@@ -419,16 +421,33 @@ def provider_dashboard(request):
  
 @provider_required
 def provider_settings(request):
-    form = DisplayNameForm(
-        request.POST or None,
-        initial={"display_name": request.provider.display_name},
-    )
-    if request.method == "POST" and form.is_valid():
-        request.provider.set_display_name(form.cleaned_data["display_name"])
-        messages.success(request, "Display name updated.")
-        return redirect("core:provider_dashboard")
- 
-    return render(request, "core/provider_settings.html", {"form": form})
+    provider = request.provider
+    name_form = DisplayNameForm(initial={"display_name": provider.display_name})
+    email_form = EmailChangeForm(request.user)
+
+    if request.method == "POST":
+        if "change_email" in request.POST:
+            email_form = EmailChangeForm(request.user, request.POST)
+            if email_form.is_valid():
+                new_email = email_form.cleaned_data["new_email"]
+                provider.send_verification_email(request, new_email)
+                messages.success(
+                    request,
+                    f"We sent a verification link to {new_email}. Your email "
+                    "won't change until you click it.",
+                )
+                return redirect("core:provider_settings")
+        else:
+            name_form = DisplayNameForm(request.POST)
+            if name_form.is_valid():
+                provider.set_display_name(name_form.cleaned_data["display_name"])
+                messages.success(request, "Display name updated.")
+                return redirect("core:provider_dashboard")
+
+    return render(request, "core/provider_settings.html", {
+        "name_form": name_form,
+        "email_form": email_form,
+    })
  
  
 @provider_required
@@ -734,3 +753,34 @@ def create_test_link(request, patient_id):
         "expires_at": test.expires_at.isoformat(),
         "emailed": emailed,
     })
+
+def provider_verify_email(request, token):
+    try:
+        Provider.verify_email(token)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+    else:
+        messages.success(request, "Your email address has been verified.")
+    if request.user.is_authenticated:
+        return redirect("core:provider_settings")
+    return redirect("core:provider_login")
+
+
+def provider_resend_verification(request):
+    form = ResendVerificationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        email = Provider.normalize_email(form.cleaned_data["email"])
+        provider = (
+            Provider.objects.select_related("user")
+            .filter(user__username__iexact=email, email_verified=False)
+            .first()
+        )
+        if provider:
+            provider.send_verification_email(request)
+        # Same message either way so emails can't be probed.
+        messages.success(
+            request,
+            "If that address has an unverified account, we've sent a new link.",
+        )
+        return redirect("core:provider_login")
+    return render(request, "core/provider_resend.html", {"form": form})

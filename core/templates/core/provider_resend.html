@@ -1,0 +1,12 @@
+{% extends "core/provider_base.html" %}
+{% block title %}MindMap - Resend Verification{% endblock %}
+{% block provider_content %}
+<section class="card narrow">
+    <h1>Resend verification email</h1>
+    <form method="post" novalidate class="bluebutton">
+        {% csrf_token %}
+        {% include "core/_form_fields.html" %}
+        <button type="submit" class="btn">Send link</button>
+    </form>
+</section>
+{% endblock %}

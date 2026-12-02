@@ -17,6 +17,8 @@ urlpatterns = [
     path("real-test/",views.real_test_home,name="real_test_home"),
     path("real-test/start/",views.start_real_test,name="start_real_test"),
 
+    path("provider/verify/", views.provider_resend_verification, name="provider_resend_verification"),
+    path("provider/verify/<str:token>/", views.provider_verify_email, name="provider_verify_email"),
     path("provider/signup/", views.provider_signup, name="provider_signup"),
     path("provider/login/", views.provider_login, name="provider_login"),
     path("provider/logout/", views.provider_logout, name="provider_logout"),
