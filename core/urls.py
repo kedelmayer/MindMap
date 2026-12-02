@@ -23,6 +23,7 @@ urlpatterns = [
     path("provider/", views.provider_dashboard, name="provider_dashboard"),
     path("provider/settings/", views.provider_settings, name="provider_settings"),
     path("provider/patients/new/", views.provider_create_patient, name="provider_create_patient"),
+    path("provider/patients/<str:patient_id>/remove/", views.provider_remove_patient, name="provider_remove_patient",),
     path("provider/patients/<str:patient_id>/patient_profile/", views.patient_profile, name="patient_profile"),
     path("provider/patients/<str:patient_id>/send-test/", views.provider_send_test, name="provider_send_test"),
     path("provider/patients/<str:patient_id>/create-link/", views.create_test_link, name="create_test_link"),
