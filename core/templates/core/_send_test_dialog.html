@@ -1,31 +1,39 @@
-<dialog id="link-dialog">
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/provider.css' %}">
+{% endblock %}
+<dialog id="link-dialog" class="dialog-card">
   <form id="link-form" method="post">
     {% csrf_token %}
-    <h2 id="dialog-title">Send test</h2>
-
-    <label for="valid_days">Link expires after</label>
-    <select name="valid_days" id="valid_days">
-      {% for days in expiry_choices %}
-        <option value="{{ days }}" {% if days == default_days %}selected{% endif %}>
-          {{ days }} day{{ days|pluralize }}
-        </option>
-      {% endfor %}
-    </select>
-
-    <label for="email">Email the link (optional)</label>
-    <input type="email" name="email" id="email" autocomplete="off">
-
-    <p id="link-error" role="alert" hidden></p>
-
-    <div id="link-result" hidden>
-      <p id="link-status"></p>
-      <input type="text" id="link-output" readonly>
-      <button type="button" id="copy-link" class="btn">Copy link</button>
+    <h2>Create a Secure Assessment Link</h2>
+    <div class="dialog-grid">
+      <label class="dialog-label">Patient ID</label>
+      <label class="dialog-input">{{ patient.patient_id }}</label>
+      <label class="dialog-label" for="valid_days">Link Expires After</label>
+      <select name="valid_days" id="valid_days" class="dialog-dropdown">
+        {% for days in expiry_choices %}
+          <option value="{{ days }}" {% if days == default_days %}selected{% endif %}>
+            {{ days }} day{{ days|pluralize }}
+          </option>
+        {% endfor %}
+      </select>
+      <label class="dialog-label" for="email">Email Link <i>(optional)</i></label>
+      <input type="email" name="email" id="email" autocomplete="off" placeholder="Enter Patient Email" class="dialog-input">
     </div>
-
+    <p id="link-error" role="alert"></p>
+    <div id="link-result">
+      <div class="dialog-grid-lower">
+        <a class="test-link-head">Generated Test Link</a>
+        <p></p>
+        <input type="text" id="link-output" readonly class="dialog-input">
+        <button type="button" id="copy-link" class="dialog-button-blue">Copy Link</button><br>
+      </div>
+      <p id="link-status"></p>
+    </div>
+      <p></p>
     <div>
-      <button type="submit" id="generate-link" class="btn">Generate link</button>
-      <button type="button" id="close-link-dialog" class="whitebutton">Close</button>
+      <button type="submit" id="generate-link" class="dialog-button-blue">Generate Link</button>
+      <button type="button" id="close-link-dialog" class="dialog-button-white">Close</button>
     </div>
   </form>
 </dialog>
@@ -54,7 +62,6 @@ document.addEventListener("DOMContentLoaded", () => {
     button.addEventListener("click", () => {
       resetDialog();
       form.dataset.url = button.dataset.url;
-      title.textContent = "Send test to " + button.dataset.patient;
       dialog.showModal();
     });
   });
@@ -109,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.execCommand("copy");
     }
     copyBtn.textContent = "Copied!";
-    setTimeout(() => (copyBtn.textContent = "Copy link"), 1500);
+    setTimeout(() => (copyBtn.textContent = "Copy Link"), 1500);
   });
 });
 </script>
