@@ -51,6 +51,70 @@ body {
     font: normal 16px 'Monserrat', sans-serif;
 }
 
+.homepage-container {
+    min-height: 55vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #e6e9f1;
+}
+
+.homepage-head {
+    font: normal 70px 'Nunito', sans-serif;
+    color: #555555;
+}
+
+.homepage-subhead {
+    font: normal 22px 'Monserrat', sans-serif;
+    color: #3b3b3b;
+}
+
+.homepage-button {
+    padding: 10px 35px;
+    background-color: #1e3a8a;
+    color: white;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    font: normal 20px 'Monserrat', sans-serif;
+    cursor: pointer;
+    font-weight: normal;
+    text-decoration: none;
+}
+
+.homepage-button:hover {
+    color: #1e3a8a;
+    background-color: #ffffff;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    font-weight: normal;
+}
+
+.homepage-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    width: 90vw;
+    margin: 0px auto;
+    padding: 0px 20px;
+    gap: 40px
+}
+
+.homepage-card{
+    border: 1px solid #d8d8d8;
+    border-radius: 8px;
+    padding: 30px 40px 50px 40px;
+    background-color: #f5f5f5;
+    text-align: left;
+    box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+    transition: 0.3s;
+    font: normal 18px 'Monserrat', sans-serif;
+}
+
+.homepage-card:hover {
+    background-color: #dadde7;
+    border: 1px solid #b9becf;
+    box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
+}
+
 .dashboard-head-grid {
     display: grid;
     grid-template-columns: 14fr 1fr;

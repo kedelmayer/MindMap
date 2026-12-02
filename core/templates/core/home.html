@@ -40,18 +40,19 @@
 </nav>
 
 </section>
-
+<div class="homepage-container">
     <section class="card landing">
-        <h1>The <strong><span class="blue">Road Map</span></strong> to your cognitive health</h1>
-        <p>Driving patient care through comprehensive, accurate, and secure visuospatial testing.</p>
-        <form method="post" action="{% url 'core:provider_signup' %}" class="bluebutton">
+        <a class="homepage-head">The <strong><span class="blue">Road Map</span></strong> to your Cognitive Health</a><br>
+        <a class="homepage-subhead">Driving patient care through comprehensive, accurate, and secure visuospatial testing.</a><br><br>
+        <form method="post" action="{% url 'core:provider_signup' %}">
             {% csrf_token %}
-            <button type="submit" class="btn">Sign Up</button>
+            <button type="submit" class="homepage-button">Sign Up</button>
         </form>
     </section>
-
-    <div class="home-details">
-        <section>
+    </div>
+    <br><br>
+    <div class="homepage-grid">
+        <section class="homepage-card">
             <h2>About the Road Map Test</h2>
             <p>
                 Patients follow a car along a route. The car stops at each intersection.
@@ -60,7 +61,7 @@
             </p>
         </section>
 
-        <section>
+        <section class="homepage-card">
             <h2>How It Works</h2>
             <ol>
                 <li>The provider creates a test and shares its link with the patient.</li>
@@ -69,7 +70,7 @@
             </ol>
         </section>
 
-        <section>
+        <section class="homepage-card">
             <h2>Getting Started</h2>
             <p>
                 Providers can either create a new account or log in to their
@@ -81,7 +82,7 @@
                 Patients only need to receive a test link provided by their
                 provider and open it. Afterwards they will complete their test.
             </p>
-        </section>
+    </section>
     </div>
 </div>
 {% endblock %}
