@@ -13,10 +13,13 @@ from django.core.validators import validate_email
 from django.http import Http404, JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.contrib.auth.views import (PasswordResetView, PasswordResetDoneView, PasswordResetConfirmView, PasswordResetCompleteView,)
+
 
 from .forms import DisplayNameForm, ProviderLoginForm, ProviderSignupForm
 from .models import PatientResponse, Provider, Route, Test
 from .route_finishes import get_route_finish
+
 
 
 PRACTICE_TEST_ID = "T-pr"
