@@ -515,14 +515,111 @@ def provider_test_review(request, test_id):
     completed = test.status == Test.COMPLETED
     test.mark_as_read()
 
+    responses = list(test.get_results())
+
+    # Initialize all 16 turn types.
+    turn_metrics = {}
+
+    orientations = [
+        "North",
+        "Northeast",
+        "East",
+        "Southeast",
+        "South",
+        "Southwest",
+        "West",
+        "Northwest",
+    ]
+
+    for orientation in orientations:
+        for direction in ["Left", "Right"]:
+            turn_type = f"{orientation} {direction}"
+
+            turn_metrics[turn_type] = {
+                "total": 0,
+                "correct": 0,
+                "incorrect": 0,
+                "total_latency": 0,
+                "accuracy": None,
+                "average_latency": None,
+            }
+
+    # Normalize orientation values.
+    orientation_names = {
+        "N": "North",
+        "NE": "Northeast",
+        "E": "East",
+        "SE": "Southeast",
+        "S": "South",
+        "SW": "Southwest",
+        "W": "West",
+        "NW": "Northwest",
+        "NORTH": "North",
+        "NORTHEAST": "Northeast",
+        "EAST": "East",
+        "SOUTHEAST": "Southeast",
+        "SOUTH": "South",
+        "SOUTHWEST": "Southwest",
+        "WEST": "West",
+        "NORTHWEST": "Northwest",
+    }
+
+    # Normalize turn direction values.
+    direction_names = {
+        "L": "Left",
+        "R": "Right",
+        "LEFT": "Left",
+        "RIGHT": "Right",
+    }
+
+    # Group responses by orientation and correct turn direction.
+    for response in responses:
+        orientation = orientation_names.get(
+            str(response.car_orientation)
+            .strip()
+            .upper()
+            .replace("-", "")
+            .replace(" ", "")
+        )
+
+        direction = direction_names.get(
+            str(response.correct_answer).strip().upper()
+        )
+
+        turn_type = f"{orientation} {direction}"
+
+        if turn_type not in turn_metrics:
+            continue
+
+        metrics = turn_metrics[turn_type]
+
+        metrics["total"] += 1
+        metrics["total_latency"] += response.response_time_ms
+
+        if response.is_correct:
+            metrics["correct"] += 1
+        else:
+            metrics["incorrect"] += 1
+
+    # Calculate accuracy and average response time.
+    for metrics in turn_metrics.values():
+        if metrics["total"] > 0:
+            metrics["accuracy"] = (
+                metrics["correct"] / metrics["total"] * 100
+            )
+
+            metrics["average_latency"] = (
+                metrics["total_latency"] / metrics["total"]
+            )
+
     return render(
         request,
-        "core/provider_test_review.html",
+        "core/provider_test_review.html",        
         {
             "test": test,
             "patient": test.patient,
             "route": test.route,
-            "responses": test.get_results(),
+            "responses": responses,
             "completed": completed,
             "accuracy": (
                 test.calculate_accuracy() if completed else None
@@ -531,6 +628,7 @@ def provider_test_review(request, test_id):
                 test.calculate_average_latency()
                 if completed else None
             ),
+            "turn_metrics": turn_metrics,
         },
     )
 @provider_required
