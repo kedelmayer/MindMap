@@ -3,10 +3,12 @@
 {% block provider_content %}
 <section class="card narrow">
     <h1>Log in</h1>
-    <form method="post" novalidate class="bluebutton">
+    <form method="post" novalidate>
         {% csrf_token %}
         {% include "core/_form_fields.html" %}
-        <button type="submit" class="btn">Log In</button>
+        <div class="center">
+            <button type="submit" class="bluebutton">Log In</button>
+        </div>
     </form>
     <p class="note">
     <a href="{% url 'core:password_reset' %}">

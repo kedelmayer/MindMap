@@ -6,6 +6,12 @@
     <div class="back-nav">
     <a href="{% url 'core:provider_dashboard' %}" class="back">Return to Dashboard</a>
     <h2>Previous Test Results</h2>
+    <form method="POST" class="right"
+        action="{% url 'core:provider_remove_patient' patient.patient_id %}"
+        onsubmit="return confirm('Are you sure you want to remove this patient?');">
+        {% csrf_token %}
+        <button type="submit" class="remove-button">Delete Patient</button>
+    </form>
     </div>
     <div class="profile-grid">
     <a class="patient-head">Patient ID: <strong>{{ patient.patient_id }}</strong></a>
@@ -57,13 +63,13 @@
                     <td>{{test.date_completed}}</td>
                     <td>{{test.avg_accuracy}}%</td>
                     <td>{{test.avg_latency}} ms</td>
-                    <td><form method="post" action="{% url 'core:provider_export_results' test.test_id %}" class="whitebutton">
+                    <td><form method="post" action="{% url 'core:provider_export_results' test.test_id %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn">Download CSV</button>
+                        <button type="submit" class="whitebutton">Download CSV</button>
                     </form></td>
-                    <td><form method="post" action="{% url 'core:provider_test_review' test.test_id %}" class="bluebutton">
+                    <td><form method="post" action="{% url 'core:provider_test_review' test.test_id %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn">Detailed Results</button>
+                        <button type="submit" class="bluebutton">Detailed Results</button>
                     </form></td>
                 </tr>
                 {% else %}

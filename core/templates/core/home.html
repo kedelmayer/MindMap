@@ -27,13 +27,13 @@
     {% else %}
     <a class="brand" href="{% url 'core:home' %}">Mind<strong><span class="blue">Map</span></strong></a>
     <div class="nav-right">
-        <form method="post" action="{% url 'core:provider_login' %}" class="whitebutton">
+        <form method="post" action="{% url 'core:provider_login' %}">
             {% csrf_token %}
-            <button type="submit" class="btn">Log In</button>
+            <button type="submit" class="whitebutton">Log In</button>
         </form>
-        <form method="post" action="{% url 'core:provider_signup' %}" class="bluebutton">
+        <form method="post" action="{% url 'core:provider_signup' %}">
             {% csrf_token %}
-            <button type="submit" class="btn">Sign Up</button>
+            <button type="submit" class="bluebutton">Sign Up</button>
         </form>
     </div>
     {% endif %}

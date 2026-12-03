@@ -6,23 +6,27 @@
     <p class="note">Provider ID: <strong>{{ user.provider_profile.provider_id }}</strong><br>
     Email: {{ user.email }}</p>
 
-    <form method="post" novalidate class="bluebutton">
+    <form method="post" novalidate>
         {% csrf_token %}
         {% include "core/_form_fields.html" with form=name_form %}
-        <br>
-        <button type="submit" class="btn">Save</button>
+        <div class="center">
+            <button type="submit" class="bluebutton">Save</button>
+        </div>
     </form>
 
     <h2>Change Email</h2>
     <p class="note">We'll send a verification link to the new address.</p>
-    <form method="post" novalidate class="bluebutton">
+    <form method="post" novalidate>
         {% csrf_token %}
         <input type="hidden" name="change_email" value="1">
         {% include "core/_form_fields.html" with form=email_form %}
-        <br>
-        <button type="submit" class="btn">Send verification link</button>
-    </form>
+        <div class="center">
+            <button type="submit" class="bluebutton">Send verification link</button>
+        </div>
+    </form><br>
 
-    <a class="btn-secondary" href="{% url 'core:provider_dashboard' %}">Cancel</a>
+    <div class="center">
+        <a class="whitebutton" href="{% url 'core:provider_dashboard' %}">Cancel</a>
+    </div>
 </section>
 {% endblock %}

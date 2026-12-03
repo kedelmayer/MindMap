@@ -2,12 +2,14 @@
 {% block title %}MindMap - Sign Up{% endblock %}
 {% block provider_content %}
 <section class="card narrow">
-    <h1>Create your account</h1>
+    <h1>Create your Account</h1>
     <p class="note">You will be assigned a unique provider ID. Patients you add are anonymous; no personal patient data is collected.</p>
-    <form method="post" novalidate class="bluebutton">
+    <form method="post" novalidate>
         {% csrf_token %}
         {% include "core/_form_fields.html" %}
-        <button type="submit" class="btn">Sign up</button>
+        <div class="center">
+            <button type="submit" class="bluebutton">Sign up</button>
+        </div>
     </form>
     <p class="note">Already have an account? <a href="{% url 'core:provider_login' %}">Log in</a></p>
 </section>
