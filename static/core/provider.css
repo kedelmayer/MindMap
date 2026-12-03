@@ -536,7 +536,6 @@ a.fill-div {
 }
 
 /* Detailed Results Styling */
-
 .review-head {
     display: grid;
     grid-template-columns: auto auto auto auto;
@@ -547,42 +546,49 @@ a.fill-div {
     gap: 16px;
     border-radius: 8px;
     font: normal 20px 'Monserrat', sans-serif;
-    color: #000000;
     background-color: #e7f2ff;
     align-items: center;
 }
 
-.review-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 95vw;
-    margin: 0px auto;
-    padding: 0 20px;
-    gap: 16px;
-    align-items: center;
+.review-container {  
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0px 20px;
+    justify-items: left;
+    gap: 8px;
 }
 
-.table-grid {
-    display: grid;
-    grid-template-rows: 1fr 3fr 1fr 3fr;
-    height: 700px;
-    gap: 16px;
-    align-items: center;
+.table-col {
+    flex: 35%;
+    padding: 0px 8px;
+    align-items: stretch;
+}
+
+.map-col {
+    flex: 60%;
+    padding: 0px 8px;
+    height: 100%
+}
+
+@media screen and (max-width: 1920px) {
+    .review-container {   
+        flex-direction: column-reverse;
+    }
 }
 
 .table-container {
-    max-height: 300px;
-    overflow-y: auto;
     width: 100%;
+    overflow-y: auto;
     border: 1px solid #b1b1b1;
     border-radius: 6px;
     box-shadow: 0 8px 16px 0 rgba(0,0,0,0.05);
+    height: 25vh;
 }
 
 .table-head {
     font: normal 22px 'Monserrat', sans-serif;
     border-radius: 8px;
-    text-align: left; 
+    text-align: left;
 }
 
 .test-head {

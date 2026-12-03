@@ -41,9 +41,8 @@
         </div>
     {% endif %}
 
-    <div class="review-grid">
-        <div class="table-grid">
-
+    <div class="review-container">
+        <div class="table-col">
             <a class="table-head">Turn Responses</a>
 
             <div style="overflow-y: auto;" class="table-container">
@@ -85,7 +84,8 @@
                     </tbody>
                 </table>
             </div>
-
+            <br>
+            
             <a class="table-head">Average Metrics by Turn Type</a>
 
             <div style="overflow-y: auto;" class="table-container">
@@ -121,16 +121,16 @@
                     </tbody>
                 </table>
             </div>
-
         </div>
 
-        {% if route.map_image %}
-            <div
-                id="review-map"
-                class="review-map"
-                data-map-width="1920"
-                data-map-height="1080"
-            >
+        <div class="map-col">
+            {% if route.map_image %}
+                <div
+                    id="review-map"
+                    class="review-map"
+                    data-map-width="1920"
+                    data-map-height="1080"
+                >
                 <img
                     src="{{ route.map_image.url }}"
                     alt="Map used for test {{ test.test_id }}"
@@ -152,11 +152,11 @@
                         data-timestamp="{{ response.timestamp|date:'m/d/Y H:i:s' }}"
                     ></span>
                 {% endfor %}
-            </div>
-        {% else %}
-            <p>No map is available for this test.</p>
-        {% endif %}
-
+                </div>
+            {% else %}
+                <p>No map is available for this test.</p>
+            {% endif %}
+        </div>
     </div>
 </section>
 

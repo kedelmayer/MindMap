@@ -2,6 +2,13 @@
 {% block title %}MindMap - Patient Profile{% endblock %}
 {% block provider_content %}
 {% include "core/_send_test_dialog.html" %}
+<style>
+    @media screen and (max-width: 700px) {
+        .container {   
+            flex-direction: column;
+        }
+    }
+</style>
 <section class="card">
     <div class="back-nav">
     <a href="{% url 'core:provider_dashboard' %}" class="back">Return to Dashboard</a>

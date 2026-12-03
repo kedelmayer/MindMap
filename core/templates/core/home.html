@@ -15,13 +15,13 @@
     <a class="brand" href="{% url 'core:provider_dashboard' %}">Mind<strong><span class="blue">Map</span></strong></a>
     <div class="nav-right">
         <span class="nav-id">{{ user.provider_profile.display_name }}</span>
-        <form method="post" action="{% url 'core:provider_settings' %}" class="whitebutton">
+        <form method="post" action="{% url 'core:provider_settings' %}">
             {% csrf_token %}
-            <button type="submit" class="btn">Settings</button>
+            <button type="submit" class="whitebutton">Settings</button>
         </form>
-        <form method="post" action="{% url 'core:provider_logout' %}" class="bluebutton">
+        <form method="post" action="{% url 'core:provider_logout' %}">
             {% csrf_token %}
-            <button type="submit" class="btn">Log Out</button>
+            <button type="submit" class="bluebutton">Log Out</button>
         </form>
     </div>
     {% else %}
