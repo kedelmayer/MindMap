@@ -2,13 +2,7 @@
 {% block title %}MindMap - Patient Profile{% endblock %}
 {% block provider_content %}
 {% include "core/_send_test_dialog.html" %}
-<style>
-    @media screen and (max-width: 700px) {
-        .container {   
-            flex-direction: column;
-        }
-    }
-</style>
+
 <section class="card">
     <div class="back-nav">
     <a href="{% url 'core:provider_dashboard' %}" class="back">Return to Dashboard</a>
@@ -22,7 +16,7 @@
     </div>
     <div class="profile-grid">
     <a class="patient-head">Patient ID: <strong>{{ patient.patient_id }}</strong></a>
-    <div class="test-link">
+    <div id="generate" class="test-link">
         <button type="button" class="btn send-test-btn"
                 data-patient="{{ patient.patient_id }}"
                 data-url="{% url 'core:create_test_link' patient.patient_id %}">
@@ -52,7 +46,8 @@
     <div class="centerTable">
         <table style="margin-left:auto;margin-right:auto;">
             <thead>
-                <tr><th>Test Status</th>
+                <tr><th>Test Link</th>  
+                <th>Test Status</th>  
                 <th>Assigned On</th>
                 <th>Completed On</th>
                 <th>Average Accuracy</th>
@@ -65,6 +60,7 @@
             {% for test in test_rows %}
                 {% if test.completed %}
                 <tr>
+                    <td><i>Inactive</i></td>
                     <td>{{test.status}}</td>
                     <td>{{test.date_created}}</td>
                     <td>{{test.date_completed}}</td>
@@ -81,6 +77,12 @@
                 </tr>
                 {% else %}
                     <tr>
+                    {% if test.link %}
+                        <input type="text" id="copyText" value={{test.link}} hidden>
+                        <td><button class="bluebutton" id="copybutton" onclick="copyText()">Copy Link</button></td>
+                    {% else %}
+                        <td><i>Inactive</i></td>
+                    {% endif %}
                     <td>{{test.status}}</td>
                     <td>{{test.date_created}}</td>
                     <td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>
@@ -90,6 +92,19 @@
             </tbody>
         </table>
     </div>
+
+    <script>
+        function copyText() {
+            const copyText = document.getElementById("copyText");
+            const copyBtn = document.getElementById("copybutton");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(copyText.value);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => (copyBtn.textContent = "Copy Link"), 1500);
+        }
+    </script>
+
     {% else %}
     <p class="note">No tests yet. Click &ldquo;Generate Test Link&rdquo; to assign a new test.</p>
     {% endif %}

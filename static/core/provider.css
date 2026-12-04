@@ -399,7 +399,7 @@ a.fill-div {
     padding: 8px 50px;
 }
 
-.test-link button {
+.test-link .send-test-btn {
     padding: 6px 26px;
     height: 44px;
     background-color: #1e3a8a;
@@ -409,7 +409,27 @@ a.fill-div {
     font: inherit;
 }
 
-.test-link button:hover {
+.test-link .send-test-btn:hover {
+    color: #1e3a8a;
+    background-color: #ffffff;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    font-weight: normal;
+}
+
+.test-link .resend-test-btn {
+    padding: 6px 16px;
+    background-color: #1e3a8a;
+    color: white;
+    border: 2px solid #1e3a8a;
+    border-radius: 6px;
+    font: inherit;
+    cursor: pointer;
+    font-weight: normal;
+    text-decoration: none;
+}
+
+.test-link .resend-test-btn:hover {
     color: #1e3a8a;
     background-color: #ffffff;
     border: 2px solid #1e3a8a;
