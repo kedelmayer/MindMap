@@ -139,13 +139,13 @@ body {
     gap: 40px
 }
 
-.homepage-card{
+.homepage-card {
     border: 1px solid #d8d8d8;
     border-radius: 8px;
     padding: 30px 40px 50px 40px;
-    background-color: #f5f5f5;
+    background-color: #fcfcfc;
     text-align: left;
-    box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
+    box-shadow: 0 4px 8px 0 rgba(0,0,0,0.15);
     transition: 0.3s;
     font: normal 18px 'Monserrat', sans-serif;
 }
@@ -154,6 +154,10 @@ body {
     background-color: #dadde7;
     border: 1px solid #b9becf;
     box-shadow: 0 8px 16px 0 rgba(0,0,0,0.2);
+}
+
+.homepage-card-head {
+    text-align: center;
 }
 
 /* Login and password reset cards */

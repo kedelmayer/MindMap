@@ -78,8 +78,7 @@
                 {% else %}
                     <tr>
                     {% if test.link %}
-                        <input type="text" id="copyText" value={{test.link}} hidden>
-                        <td><button class="bluebutton" id="copybutton" onclick="copyText()">Copy Link</button></td>
+                        <td><button class="bluebutton" id={{test.link}} onclick="copyLink(this.id, event)">Copy Link</button></td>
                     {% else %}
                         <td><i>Inactive</i></td>
                     {% endif %}
@@ -94,12 +93,10 @@
     </div>
 
     <script>
-        function copyText() {
-            const copyText = document.getElementById("copyText");
-            const copyBtn = document.getElementById("copybutton");
-            copyText.select();
-            copyText.setSelectionRange(0, 99999);
-            navigator.clipboard.writeText(copyText.value);
+        function copyLink(link, event) {  
+            event.preventDefault();    
+            let copyBtn = document.getElementById(link);
+            navigator.clipboard.writeText(link);
             copyBtn.textContent = "Copied!";
             setTimeout(() => (copyBtn.textContent = "Copy Link"), 1500);
         }

@@ -1,5 +1,9 @@
 {% extends "core/base.html" %}
 {% block title %}MindMap{% endblock %}
+{% load static %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'core/test.css' %}">
+{% endblock %}
 {% block content %}
 <section class="card">
     <h1>This test link has already been used</h1>
